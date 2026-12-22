@@ -1951,11 +1951,189 @@ body.is-gesture-active .hud-top:hover {
   }
 }
 
+.orientation-guard {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  text-align: center;
+  touch-action: none;
+  overscroll-behavior: none;
+  background: radial-gradient(
+    circle at 50% 35%,
+    color-mix(in srgb, var(--accent) 18%, transparent) 0%,
+    rgba(5, 8, 12, 0.9) 62%,
+    rgba(4, 6, 10, 0.97) 100%
+  );
+  backdrop-filter: blur(22px) saturate(140%);
+  -webkit-backdrop-filter: blur(22px) saturate(140%);
+}
+
+body.is-portrait-blocked .orientation-guard {
+  display: flex;
+}
+
+@media (orientation: portrait) and (max-width: 600px) and (hover: none) and (pointer: coarse) {
+  body:not(.is-orientation-ready) .orientation-guard {
+    display: flex;
+  }
+}
+
+.orientation-card {
+  position: relative;
+  width: 100%;
+  max-width: 340px;
+  padding: 32px 24px 26px;
+  border-radius: 28px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.orientation-visual {
+  position: relative;
+  width: 118px;
+  height: 118px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 4px;
+  background: radial-gradient(
+    circle at 50% 50%,
+    color-mix(in srgb, var(--accent) 26%, transparent) 0%,
+    color-mix(in srgb, var(--accent) 6%, transparent) 58%,
+    transparent 74%
+  );
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, rgba(255, 255, 255, 0.08));
+}
+
+.orientation-phone {
+  position: relative;
+  width: 46px;
+  height: 78px;
+  border-radius: 11px;
+  border: 2px solid var(--accent-strong);
+  background: rgba(10, 14, 20, 0.72);
+  box-shadow: 0 0 22px color-mix(in srgb, var(--accent) 32%, transparent);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 5px;
+  animation: phoneRotateLandscape 2.6s cubic-bezier(0.45, 0, 0.25, 1) infinite;
+}
+
+.orientation-phone-notch {
+  width: 14px;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--accent-strong);
+  opacity: 0.85;
+}
+
+.orientation-phone-screen {
+  width: 100%;
+  flex: 1;
+  margin: 4px 0;
+  border-radius: 5px;
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--accent) 32%, transparent),
+    rgba(255, 255, 255, 0.05)
+  );
+}
+
+.orientation-phone-home {
+  width: 16px;
+  height: 2.5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.55);
+}
+
+.orientation-arrow {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  width: 22px;
+  height: 22px;
+  color: var(--accent-strong);
+  opacity: 0.9;
+}
+
+@keyframes phoneRotateLandscape {
+  0%,
+  18% {
+    transform: rotate(0deg);
+  }
+  48%,
+  78% {
+    transform: rotate(-90deg);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
+}
+
+.orientation-eyebrow {
+  margin: 0;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--accent-strong);
+}
+
+.orientation-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--text);
+}
+
+.orientation-desc {
+  margin: 0;
+  font-size: 0.94rem;
+  line-height: 1.55;
+  color: var(--text-muted);
+}
+
+.orientation-tip {
+  margin-top: 6px;
+  width: 100%;
+  padding: 14px 4px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 0;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.orientation-tip strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
+  }
+
+  .orientation-phone {
+    transform: rotate(-90deg);
   }
 }

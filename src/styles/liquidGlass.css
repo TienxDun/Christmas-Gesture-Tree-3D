@@ -60,6 +60,7 @@
    ========================================================= */
 .control-drawer,
 .album-modal,
+.orientation-card,
 .photo-controls,
 .toast,
 .gesture-pill {
@@ -77,7 +78,8 @@
   border-radius: 26px;
 }
 
-.album-modal {
+.album-modal,
+.orientation-card {
   position: relative;
   border-radius: 26px;
   background: var(--lg-modal-bg);
@@ -151,6 +153,7 @@
 /* Authentic 135deg Diagonal Specular Rim via mask-composite */
 .control-drawer::after,
 .album-modal::after,
+.orientation-card::after,
 .photo-controls::after,
 .hud-top-actions .btn::after,
 .pip-frame::after,

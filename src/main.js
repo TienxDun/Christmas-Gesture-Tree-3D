@@ -11,6 +11,7 @@ import {
 import { AlbumModal } from "./albumModal.js?v=lucide1";
 import { refreshIcons, setIcon } from "./icons.js?v=lucide1";
 import { initLiquidGlass } from "./liquidGlass.js?v=lg1";
+import { initOrientationGuard } from "./orientationGuard.js?v=orient1";
 import { loadSettings, saveSettings, hasSavedQualityPreference } from "./settingsStore.js?v=perf1";
 import { detectDefaultQuality, readBrowserHardwareEnv } from "./perfConfig.js?v=perf1";
 import {
@@ -84,6 +85,16 @@ const gesturePill = document.getElementById("gesture-pill");
 const gestureHudItems = Array.from(document.querySelectorAll(".gesture-hud-item"));
 const gestureHudFoot = document.getElementById("gesture-hud-foot");
 const toastRegion = document.getElementById("toast-region");
+const orientationGuardEl = document.getElementById("orientation-guard");
+
+const orientationGuard = initOrientationGuard({
+  overlayEl: orientationGuardEl,
+  onChange: (blocked) => {
+    if (!blocked) {
+      syncMenuSceneOffset();
+    }
+  },
+});
 
 function setActiveGesture(gestureKey, progress = 0) {
   gestureHudItems.forEach((item) => {
@@ -1084,6 +1095,7 @@ btnClosePhoto.addEventListener("click", () => treeScene.closeFocusedPhoto());
 
 // Keyboard shortcuts
 window.addEventListener("keydown", (e) => {
+  if (orientationGuard.isBlocked()) return;
   const tag = e.target && e.target.tagName;
   const isTyping = tag === "INPUT" || tag === "TEXTAREA";
 

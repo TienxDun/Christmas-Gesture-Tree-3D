@@ -27,8 +27,8 @@
     html,body{margin:0;height:100%;background:#120c08;color:#f9efe1;overflow:hidden;font-family:"Be Vietnam Pro",-apple-system,BlinkMacSystemFont,sans-serif}
     #canvas-container{position:fixed;inset:0}
   </style>
-  <link rel="stylesheet" href="./src/styles/main.css?v=cam1" />
-  <link rel="stylesheet" href="./src/styles/liquidGlass.css?v=cam1" />
+  <link rel="stylesheet" href="./src/styles/main.css?v=orient3" />
+  <link rel="stylesheet" href="./src/styles/liquidGlass.css?v=orient1" />
   <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js" defer></script>
 
   <script type="importmap">
@@ -424,8 +424,39 @@
     </defs>
   </svg>
   <div id="yt-audio-host" class="yt-audio-host" aria-hidden="true"></div>
+  <div
+    class="orientation-guard"
+    id="orientation-guard"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="orientation-guard-title"
+    aria-describedby="orientation-guard-desc"
+    aria-hidden="true"
+  >
+    <div class="orientation-card">
+      <div class="orientation-visual" aria-hidden="true">
+        <div class="orientation-phone">
+          <span class="orientation-phone-notch"></span>
+          <span class="orientation-phone-screen"></span>
+          <span class="orientation-phone-home"></span>
+        </div>
+        <i data-lucide="rotate-ccw" class="ui-icon orientation-arrow"></i>
+      </div>
+      <p class="orientation-eyebrow">Cây Thông Ký Ức</p>
+      <h2 class="orientation-title" id="orientation-guard-title">Xoay ngang điện thoại</h2>
+      <p class="orientation-desc" id="orientation-guard-desc">
+        Vui lòng xoay ngang màn hình để ngắm trọn vẹn cây thông 3D và sử dụng đầy đủ các tính năng.
+      </p>
+      <div class="orientation-tip">
+        <span>Nếu màn hình chưa tự xoay, hãy tắt <strong>Khóa xoay</strong> trên điện thoại.</span>
+      </div>
+    </div>
+  </div>
+
   <div class="toast-region" id="toast-region" aria-live="polite"></div>
 
-  <script type="module" src="./src/main.js?v=cam1"></script>
+  <script type="module" src="./src/main.js?v=orient1"></script>
+  <script data-goatcounter="https://christmas-tree-3d.goatcounter.com/count"
+          async src="//gc.zgo.at/count.js"></script>
 </body>
 </html>
