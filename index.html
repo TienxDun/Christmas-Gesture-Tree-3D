@@ -14,7 +14,7 @@
     rel="stylesheet"
   />
   <link rel="stylesheet" href="./src/styles/main.css?v=yt1" />
-  <link rel="stylesheet" href="./src/styles/liquidGlass.css?v=lg8" />
+  <link rel="stylesheet" href="./src/styles/liquidGlass.css?v=lg9" />
   <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
 
   <script type="importmap">
@@ -48,6 +48,17 @@
       >
         <span class="btn-icon" aria-hidden="true"><i data-lucide="camera" class="ui-icon"></i></span>
         <span class="btn-text">Bật camera</span>
+      </button>
+
+      <button
+        type="button"
+        class="btn btn-fullscreen"
+        id="btn-fullscreen"
+        aria-pressed="false"
+        aria-label="Toàn màn hình"
+        title="Bật / thoát toàn màn hình"
+      >
+        <span class="btn-icon" aria-hidden="true"><i data-lucide="maximize" class="ui-icon"></i></span>
       </button>
 
       <button
@@ -391,6 +402,6 @@
   <div id="yt-audio-host" class="yt-audio-host" aria-hidden="true"></div>
   <div class="toast-region" id="toast-region" aria-live="polite"></div>
 
-  <script type="module" src="./src/main.js?v=lg4"></script>
+  <script type="module" src="./src/main.js?v=lg5"></script>
 </body>
 </html>

@@ -28,6 +28,7 @@ const styleButtons = Array.from(document.querySelectorAll(".style-chip"));
 const nebulaButtons = Array.from(document.querySelectorAll(".nebula-chip"));
 
 const btnCamera = document.getElementById("btn-camera");
+const btnFullscreen = document.getElementById("btn-fullscreen");
 const btnMenu = document.getElementById("btn-menu");
 const btnMenuClose = document.getElementById("btn-menu-close");
 const controlDrawer = document.getElementById("control-drawer");
@@ -128,6 +129,47 @@ drawerTabs.forEach((tab) => {
 
 btnMenu.addEventListener("click", () => toggleMenu());
 btnMenuClose.addEventListener("click", () => toggleMenu(false));
+
+function isFullscreenActive() {
+  return Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+}
+
+function syncFullscreenUi() {
+  if (!btnFullscreen) return;
+  const active = isFullscreenActive();
+  btnFullscreen.setAttribute("aria-pressed", String(active));
+  btnFullscreen.setAttribute("aria-label", active ? "Thoát toàn màn hình" : "Toàn màn hình");
+  btnFullscreen.setAttribute("title", active ? "Thoát toàn màn hình (Esc)" : "Bật toàn màn hình");
+  setIcon(btnFullscreen.querySelector(".btn-icon"), active ? "minimize" : "maximize");
+}
+
+if (btnFullscreen) {
+  btnFullscreen.addEventListener("click", async () => {
+    try {
+      if (isFullscreenActive()) {
+        if (document.exitFullscreen) {
+          await document.exitFullscreen();
+        } else if (document.webkitExitFullscreen) {
+          document.webkitExitFullscreen();
+        }
+      } else {
+        const root = document.documentElement;
+        if (root.requestFullscreen) {
+          await root.requestFullscreen();
+        } else if (root.webkitRequestFullscreen) {
+          root.webkitRequestFullscreen();
+        } else {
+          showToast("Trình duyệt không hỗ trợ chế độ toàn màn hình.");
+        }
+      }
+    } catch {
+      showToast("Không thể chuyển sang chế độ toàn màn hình.");
+    }
+  });
+  document.addEventListener("fullscreenchange", syncFullscreenUi);
+  document.addEventListener("webkitfullscreenchange", syncFullscreenUi);
+  syncFullscreenUi();
+}
 window.addEventListener("resize", syncMenuSceneOffset);
 
 let toastTimer = null;
