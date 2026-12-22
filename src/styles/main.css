@@ -419,6 +419,50 @@ body.is-gesture-active .hud-top:hover {
   line-height: 1.35;
 }
 
+.camera-picker-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+}
+
+.camera-picker-row[hidden] {
+  display: none;
+}
+
+.camera-picker-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+  font-size: 0.76rem;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.camera-picker-label .ui-icon {
+  width: 14px;
+  height: 14px;
+}
+
+.camera-select {
+  flex: 1;
+  min-width: 0;
+  height: 34px;
+  border-radius: 10px;
+  padding: 0 10px;
+  font-family: inherit;
+  font-size: 0.82rem;
+  color: #f6efe6;
+  cursor: pointer;
+  text-overflow: ellipsis;
+}
+
+.camera-select option {
+  background: #1a1614;
+  color: #f6efe6;
+}
+
 .drawer-close {
   width: 30px;
   height: 30px;
@@ -1229,6 +1273,37 @@ body.is-gesture-active .hud-top:hover {
   height: 100%;
   object-fit: cover;
   transform: scaleX(-1);
+}
+
+.pip-switch-btn {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 5;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: #fff;
+  transition: background-color 0.18s ease, transform 0.18s ease, opacity 0.18s ease;
+}
+
+.pip-switch-btn[hidden] {
+  display: none;
+}
+
+.pip-switch-btn .ui-icon {
+  width: 15px;
+  height: 15px;
+}
+
+.pip-switch-btn:disabled {
+  opacity: 0.5;
+  cursor: wait;
 }
 
 .gesture-pill {

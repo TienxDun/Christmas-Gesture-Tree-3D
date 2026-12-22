@@ -7,6 +7,7 @@ import {
   computePalmFacing,
   evaluatePalmFlip,
 } from "./gestureMath.js?v=shaka1";
+import { buildVideoConstraints } from "./cameraDevices.js?v=cam1";
 
 const HAND_CONNECTIONS = [
   [0, 1], [1, 2], [2, 3], [3, 4],
@@ -78,6 +79,8 @@ export class HandTracker {
 
     this.landmarker = null;
     this.stream = null;
+    this.deviceId = "";
+    this.activeDeviceId = "";
     this.running = false;
     this.rafId = null;
     this.lastVideoTime = -1;
@@ -113,7 +116,36 @@ export class HandTracker {
     this.lastModeGesture = mode === "nebula" ? "open" : "fist";
   }
 
-  async start() {
+  getActiveDeviceId() {
+    return this.activeDeviceId;
+  }
+
+  async _openVideoStream(deviceId = "") {
+    const requestedId = typeof deviceId === "string" ? deviceId.trim() : "";
+    try {
+      return await navigator.mediaDevices.getUserMedia({
+        video: buildVideoConstraints(requestedId),
+        audio: false,
+      });
+    } catch (err) {
+      if (requestedId && (err?.name === "OverconstrainedError" || err?.name === "NotFoundError")) {
+        return navigator.mediaDevices.getUserMedia({
+          video: buildVideoConstraints(""),
+          audio: false,
+        });
+      }
+      throw err;
+    }
+  }
+
+  _syncActiveStreamMetadata(stream, fallbackId = "") {
+    const track = stream?.getVideoTracks?.()[0];
+    const reportedId = track?.getSettings?.().deviceId || "";
+    this.activeDeviceId = reportedId || fallbackId || "";
+    this.deviceId = this.activeDeviceId;
+  }
+
+  async start(deviceId = this.deviceId) {
     if (this.running) return;
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       throw new Error("Trình duyệt không hỗ trợ truy cập camera.");
@@ -153,20 +185,70 @@ export class HandTracker {
     }
 
     this.onStatus("Đang xin quyền camera…", "idle", 0);
-    this.stream = await navigator.mediaDevices.getUserMedia({
-      video: { width: { ideal: 320 }, height: { ideal: 240 }, facingMode: "user" },
-      audio: false,
-    });
+    this.stream = await this._openVideoStream(deviceId);
+    this._syncActiveStreamMetadata(this.stream, deviceId);
 
     this.video.srcObject = this.stream;
     await this.video.play();
 
     this.canvas.width = this.video.videoWidth || 320;
     this.canvas.height = this.video.videoHeight || 240;
+    this.lastVideoTime = -1;
 
     this.running = true;
     this.onStatus("Giơ tay lên trước camera nhé…", "idle", 0);
     this._loop();
+  }
+
+  async switchCamera(deviceId) {
+    const nextId = typeof deviceId === "string" ? deviceId.trim() : "";
+    if (!this.running) {
+      this.deviceId = nextId;
+      return this.deviceId;
+    }
+
+    const prevDeviceId = this.activeDeviceId;
+    if (this.rafId !== null) {
+      cancelAnimationFrame(this.rafId);
+      this.rafId = null;
+    }
+    if (this.stream) {
+      this.stream.getTracks().forEach((track) => track.stop());
+      this.stream = null;
+    }
+    this.video.srcObject = null;
+
+    try {
+      this.stream = await this._openVideoStream(nextId);
+      this._syncActiveStreamMetadata(this.stream, nextId);
+      this.video.srcObject = this.stream;
+      await this.video.play();
+      this.canvas.width = this.video.videoWidth || 320;
+      this.canvas.height = this.video.videoHeight || 240;
+      this.lastVideoTime = -1;
+      this._resetState();
+      this.onStatus("Giơ tay lên trước camera nhé…", "idle", 0);
+      this._loop();
+      return this.activeDeviceId;
+    } catch (err) {
+      if (prevDeviceId && prevDeviceId !== nextId) {
+        try {
+          this.stream = await this._openVideoStream(prevDeviceId);
+          this._syncActiveStreamMetadata(this.stream, prevDeviceId);
+          this.video.srcObject = this.stream;
+          await this.video.play();
+          this.canvas.width = this.video.videoWidth || 320;
+          this.canvas.height = this.video.videoHeight || 240;
+          this.lastVideoTime = -1;
+          this._loop();
+        } catch {
+          this.stop();
+        }
+      } else {
+        this.stop();
+      }
+      throw err;
+    }
   }
 
   stop() {

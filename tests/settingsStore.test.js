@@ -29,6 +29,7 @@ test("sanitizeSettings accepts valid preferences and rejects invalid values incl
     musicVolume: 45.4,
     trackId: "deck-the-halls",
     drawerTab: "music",
+    cameraId: "cam-usb-1",
   });
   assert.deepEqual(valid, {
     theme: "rose-crystal",
@@ -40,6 +41,7 @@ test("sanitizeSettings accepts valid preferences and rejects invalid values incl
     musicVolume: 45,
     trackId: "deck-the-halls",
     drawerTab: "music",
+    cameraId: "cam-usb-1",
   });
 
   const invalid = sanitizeSettings({
@@ -52,6 +54,7 @@ test("sanitizeSettings accepts valid preferences and rejects invalid values incl
     musicVolume: 250,
     trackId: "unknown-song",
     drawerTab: "settings",
+    cameraId: 12345,
   });
   assert.equal(invalid.theme, DEFAULT_SETTINGS.theme);
   assert.equal(invalid.nebulaLayout, DEFAULT_SETTINGS.nebulaLayout);
@@ -62,6 +65,10 @@ test("sanitizeSettings accepts valid preferences and rejects invalid values incl
   assert.equal(invalid.musicVolume, 100);
   assert.equal(invalid.trackId, DEFAULT_SETTINGS.trackId);
   assert.equal(invalid.drawerTab, DEFAULT_SETTINGS.drawerTab);
+  assert.equal(invalid.cameraId, "");
+
+  const longCameraId = sanitizeSettings({ cameraId: `  ${"a".repeat(200)}  ` });
+  assert.equal(longCameraId.cameraId.length, 160);
 });
 
 test("loadSettings migrates legacy SFX key and round-trips saved JSON cleanly", () => {

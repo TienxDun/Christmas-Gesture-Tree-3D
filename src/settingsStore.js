@@ -28,6 +28,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   musicVolume: 72,
   trackId: "we-wish-you",
   drawerTab: "tree",
+  cameraId: "",
 });
 
 export function sanitizeSettings(raw) {
@@ -50,6 +51,7 @@ export function sanitizeSettings(raw) {
         ? src.trackId
         : DEFAULT_SETTINGS.trackId,
     drawerTab: ALLOWED_TABS.has(src.drawerTab) ? src.drawerTab : DEFAULT_SETTINGS.drawerTab,
+    cameraId: typeof src.cameraId === "string" ? src.cameraId.trim().slice(0, 160) : "",
   };
 }
 

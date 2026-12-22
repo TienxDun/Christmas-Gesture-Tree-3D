@@ -14,6 +14,12 @@ import { initLiquidGlass } from "./liquidGlass.js?v=lg1";
 import { loadSettings, saveSettings, hasSavedQualityPreference } from "./settingsStore.js?v=perf1";
 import { detectDefaultQuality, readBrowserHardwareEnv } from "./perfConfig.js?v=perf1";
 import {
+  normalizeVideoInputs,
+  shouldShowCameraPicker,
+  resolveCameraSelection,
+  getNextCameraId,
+} from "./cameraDevices.js?v=cam1";
+import {
   parseYouTubeVideoId,
   loadYouTubeTracks,
   saveYouTubeTracks,
@@ -69,6 +75,9 @@ const btnEditPhoto = document.getElementById("btn-edit-photo");
 const btnClosePhoto = document.getElementById("btn-close-photo");
 
 const cameraPip = document.getElementById("camera-pip");
+const cameraPickerRow = document.getElementById("camera-picker-row");
+const cameraSelect = document.getElementById("camera-select");
+const btnSwitchCamera = document.getElementById("btn-switch-camera");
 const videoEl = document.getElementById("webcam");
 const handOverlay = document.getElementById("hand-overlay");
 const gesturePill = document.getElementById("gesture-pill");
@@ -332,6 +341,9 @@ let hasMounted = false;
 let handTracker = null;
 let photoOpenedByGesture = false;
 let cameraActive = false;
+let availableCameras = [];
+let selectedCameraId = userSettings.cameraId || "";
+let cameraSwitching = false;
 let savedStateBeforeVHeart = null;
 
 const audioEngine = new AudioEngine({
@@ -508,7 +520,7 @@ async function ensureHandTracker() {
   if (handTracker) return handTracker;
   if (handTrackerPromise) return handTrackerPromise;
 
-  handTrackerPromise = import("./handTracker.js?v=perf1")
+  handTrackerPromise = import("./handTracker.js?v=cam1")
     .then(({ HandTracker }) => {
       handTracker = new HandTracker({
         videoEl,
@@ -771,6 +783,104 @@ function setCameraLabel(active) {
   btnCamera.querySelector(".btn-text").textContent = label;
 }
 
+function renderCameraPicker(activeId = "") {
+  const show = shouldShowCameraPicker(availableCameras);
+  if (cameraPickerRow) cameraPickerRow.hidden = !show;
+  if (btnSwitchCamera) btnSwitchCamera.hidden = !show;
+  if (!show) return;
+
+  selectedCameraId = resolveCameraSelection(availableCameras, selectedCameraId, activeId);
+  if (cameraSelect) {
+    cameraSelect.textContent = "";
+    availableCameras.forEach((cam) => {
+      const opt = document.createElement("option");
+      opt.value = cam.deviceId;
+      opt.textContent = cam.label;
+      cameraSelect.appendChild(opt);
+    });
+    cameraSelect.value = selectedCameraId;
+  }
+
+  const activeCam = availableCameras.find((cam) => cam.deviceId === selectedCameraId);
+  if (btnSwitchCamera) {
+    btnSwitchCamera.title = activeCam
+      ? `Đang dùng: ${activeCam.label} · Bấm để chuyển camera`
+      : "Chuyển sang camera khác";
+  }
+}
+
+async function refreshCameraList(activeId = "") {
+  if (!navigator.mediaDevices || typeof navigator.mediaDevices.enumerateDevices !== "function") {
+    availableCameras = [];
+    renderCameraPicker("");
+    return;
+  }
+  try {
+    const devices = await navigator.mediaDevices.enumerateDevices();
+    availableCameras = normalizeVideoInputs(devices);
+    renderCameraPicker(activeId);
+  } catch {
+    availableCameras = [];
+    renderCameraPicker("");
+  }
+}
+
+async function handleSelectCamera(nextDeviceId) {
+  if (cameraSwitching || !nextDeviceId) return;
+  if (cameraActive && handTracker && nextDeviceId === handTracker.getActiveDeviceId()) return;
+
+  const targetCam = availableCameras.find((cam) => cam.deviceId === nextDeviceId);
+  const label = targetCam ? targetCam.label : "camera đã chọn";
+
+  if (!cameraActive || !handTracker) {
+    selectedCameraId = nextDeviceId;
+    persistSettings({ cameraId: nextDeviceId });
+    renderCameraPicker();
+    showToast(`Đã chọn ${label}`);
+    return;
+  }
+
+  cameraSwitching = true;
+  if (cameraSelect) cameraSelect.disabled = true;
+  if (btnSwitchCamera) btnSwitchCamera.disabled = true;
+  try {
+    const actualId = await handTracker.switchCamera(nextDeviceId);
+    selectedCameraId = actualId || nextDeviceId;
+    persistSettings({ cameraId: selectedCameraId });
+    await refreshCameraList(selectedCameraId);
+    showToast(`Đã chuyển sang ${label}`);
+  } catch {
+    const fallbackId = handTracker.getActiveDeviceId() || selectedCameraId;
+    if (cameraSelect) cameraSelect.value = fallbackId;
+    showToast("Không thể chuyển sang camera này.");
+  } finally {
+    cameraSwitching = false;
+    if (cameraSelect) cameraSelect.disabled = false;
+    if (btnSwitchCamera) btnSwitchCamera.disabled = false;
+  }
+}
+
+if (cameraSelect) {
+  cameraSelect.addEventListener("change", () => {
+    handleSelectCamera(cameraSelect.value);
+  });
+}
+
+if (btnSwitchCamera) {
+  btnSwitchCamera.addEventListener("click", () => {
+    const nextId = getNextCameraId(availableCameras, selectedCameraId);
+    if (nextId) handleSelectCamera(nextId);
+  });
+}
+
+if (navigator.mediaDevices && typeof navigator.mediaDevices.addEventListener === "function") {
+  navigator.mediaDevices.addEventListener("devicechange", () => {
+    refreshCameraList(cameraActive && handTracker ? handTracker.getActiveDeviceId() : "");
+  });
+}
+
+refreshCameraList().catch(() => {});
+
 btnCamera.addEventListener("click", async () => {
   if (cameraActive) {
     if (handTracker) handTracker.stop();
@@ -795,7 +905,13 @@ btnCamera.addEventListener("click", async () => {
   cameraPip.hidden = false;
   try {
     const tracker = await ensureHandTracker();
-    await tracker.start();
+    await tracker.start(selectedCameraId);
+    const activeId = tracker.getActiveDeviceId();
+    if (activeId) {
+      selectedCameraId = activeId;
+      persistSettings({ cameraId: activeId });
+    }
+    await refreshCameraList(activeId);
     cameraActive = true;
     if (tabDotCamera) tabDotCamera.hidden = false;
     setCameraLabel(true);

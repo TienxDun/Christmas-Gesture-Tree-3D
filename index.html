@@ -27,8 +27,8 @@
     html,body{margin:0;height:100%;background:#120c08;color:#f9efe1;overflow:hidden;font-family:"Be Vietnam Pro",-apple-system,BlinkMacSystemFont,sans-serif}
     #canvas-container{position:fixed;inset:0}
   </style>
-  <link rel="stylesheet" href="./src/styles/main.css?v=yt1" />
-  <link rel="stylesheet" href="./src/styles/liquidGlass.css?v=perf1" />
+  <link rel="stylesheet" href="./src/styles/main.css?v=cam1" />
+  <link rel="stylesheet" href="./src/styles/liquidGlass.css?v=cam1" />
   <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js" defer></script>
 
   <script type="importmap">
@@ -212,6 +212,13 @@
       <div class="drawer-panel" id="panel-gestures" data-panel="gestures" role="tabpanel" hidden>
         <section class="drawer-section" aria-label="Cử chỉ điều khiển bằng tay">
           <p class="gesture-hud-foot is-banner" id="gesture-hud-foot">Bấm "Bật camera" ở góc trên để điều khiển bằng tay</p>
+          <div class="camera-picker-row" id="camera-picker-row" hidden>
+            <label class="camera-picker-label" for="camera-select">
+              <i data-lucide="camera" class="ui-icon" aria-hidden="true"></i>
+              <span>Camera</span>
+            </label>
+            <select id="camera-select" class="camera-select" aria-label="Chọn camera điều khiển"></select>
+          </div>
           <ul class="gesture-hud-list">
             <li class="gesture-hud-item" data-gesture="rotate">
               <span class="gesture-hud-icon" aria-hidden="true">👋</span>
@@ -313,6 +320,9 @@
     <div class="pip-frame">
       <video id="webcam" autoplay playsinline muted></video>
       <canvas id="hand-overlay"></canvas>
+      <button type="button" class="pip-switch-btn" id="btn-switch-camera" hidden aria-label="Đổi camera" title="Chuyển sang camera khác">
+        <i data-lucide="switch-camera" class="ui-icon" aria-hidden="true"></i>
+      </button>
     </div>
     <div class="gesture-pill" id="gesture-pill">Giơ tay lên trước camera nhé…</div>
   </div>
@@ -416,6 +426,6 @@
   <div id="yt-audio-host" class="yt-audio-host" aria-hidden="true"></div>
   <div class="toast-region" id="toast-region" aria-live="polite"></div>
 
-  <script type="module" src="./src/main.js?v=heart2"></script>
+  <script type="module" src="./src/main.js?v=cam1"></script>
 </body>
 </html>
