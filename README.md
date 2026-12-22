@@ -7,6 +7,14 @@
 
 Ứng dụng web cây thông Noel 3D tương tác chạy hoàn toàn trên trình duyệt (không cần backend hay bước build), kết hợp **Three.js**, **MediaPipe HandLandmarker**, **Web Audio API**, **Lucide Icons** và **IndexedDB**.
 
+![Cây Thông Ký Ức — Ký Ức Ấm Áp & Giao diện Liquid Glass](./docs/screenshots/preview-hero.png)
+
+## Xem trước giao diện
+
+| Bắc Cực Quang (`aurora-frost`) | Tinh vân Quả cầu (`luxury-gold`) | Quản lý Ảnh & Lời chúc |
+| :---: | :---: | :---: |
+| ![Bắc Cực Quang](./docs/screenshots/preview-aurora.png) | ![Tinh vân Quả cầu 3D](./docs/screenshots/preview-nebula.png) | ![Ảnh & Lời chúc](./docs/screenshots/preview-album.png) |
+
 ## Tính năng nổi bật
 
 - **4 phong cách nghệ thuật** chuyển đổi tức thì (đồng bộ màu hạt, châu trang trí, khung ảnh, ánh sáng, bầu trời và mặt hồ):
