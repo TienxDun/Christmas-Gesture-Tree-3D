@@ -61,6 +61,18 @@ function getDefaultStorage() {
   }
 }
 
+export function hasSavedQualityPreference(storage = getDefaultStorage()) {
+  if (!storage) return false;
+  try {
+    const rawJson = storage.getItem(SETTINGS_STORAGE_KEY);
+    if (!rawJson) return false;
+    const parsed = JSON.parse(rawJson);
+    return Boolean(parsed && ALLOWED_QUALITY.has(parsed.qualityMode));
+  } catch {
+    return false;
+  }
+}
+
 export function loadSettings(storage = getDefaultStorage()) {
   if (!storage) return { ...DEFAULT_SETTINGS };
   try {

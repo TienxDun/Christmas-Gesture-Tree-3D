@@ -1,5 +1,4 @@
-import { TreeScene } from "./treeScene.js?v=nebula2";
-import { HandTracker } from "./handTracker.js?v=fist1";
+import { TreeScene } from "./treeScene.js?v=heart2";
 import { AudioEngine } from "./audioEngine.js?v=yt1";
 import { DEFAULT_MEMORIES, loadImageFile } from "./photoGenerator.js?v=album1";
 import {
@@ -12,15 +11,16 @@ import {
 import { AlbumModal } from "./albumModal.js?v=lucide1";
 import { refreshIcons, setIcon } from "./icons.js?v=lucide1";
 import { initLiquidGlass } from "./liquidGlass.js?v=lg1";
-import { loadSettings, saveSettings } from "./settingsStore.js?v=yt1";
+import { loadSettings, saveSettings, hasSavedQualityPreference } from "./settingsStore.js?v=perf1";
+import { detectDefaultQuality, readBrowserHardwareEnv } from "./perfConfig.js?v=perf1";
 import {
   parseYouTubeVideoId,
   loadYouTubeTracks,
   saveYouTubeTracks,
   fetchYouTubeMeta,
 } from "./youtubeUtils.js?v=yt1";
-import { THEME_ORDER, THEMES } from "./themes.js?v=defaults1";
-import { NEBULA_LAYOUTS } from "./nebulaLayouts.js?v=defaults1";
+import { THEME_ORDER, THEMES } from "./themes.js?v=perf1";
+import { NEBULA_LAYOUTS } from "./nebulaLayouts.js?v=heart2";
 
 const container = document.getElementById("canvas-container");
 const styleLabel = document.getElementById("active-style-label");
@@ -203,6 +203,7 @@ function showToast(message, action = null) {
 
 function updateQualityButton(qualityMode) {
   const isEco = qualityMode === "eco";
+  document.body.classList.toggle("is-eco", isEco);
   btnQuality.setAttribute("aria-pressed", String(isEco));
   setIcon(btnQuality.querySelector(".btn-icon"), isEco ? "zap" : "sparkles");
   btnQuality.querySelector(".btn-text").textContent = isEco ? "Mượt" : "Cao";
@@ -411,9 +412,18 @@ function onThemeChangeRefreshAlbum() {
   }
 }
 
+const initialQuality = detectDefaultQuality({
+  hasSavedPreference: hasSavedQualityPreference(),
+  savedQuality: userSettings.qualityMode,
+  ...readBrowserHardwareEnv(),
+});
+updateQualityButton(initialQuality);
+
 const treeScene = new TreeScene(container, {
   initialTheme: userSettings.theme,
   initialNebulaLayout: userSettings.nebulaLayout,
+  initialQuality,
+  lockQuality: hasSavedQualityPreference(),
   onNebulaLayoutChange: (layoutId) => {
     nebulaButtons.forEach((btn) => {
       const active = btn.dataset.layout === layoutId;
@@ -488,105 +498,118 @@ if (!userSettings.carouselVisible && treeScene.carousel) {
   treeScene.carousel.setVisible(false);
 }
 btnCarousel.setAttribute("aria-pressed", String(userSettings.carouselVisible));
-if (userSettings.qualityMode === "eco") {
-  treeScene.setQualityMode("eco", false);
-}
 if (userSettings.mode === "nebula") {
   treeScene.setMode("nebula");
 }
 hasMounted = true;
 
-handTracker = new HandTracker({
-  videoEl,
-  canvasEl: handOverlay,
-  onRotate: (vx, targetTilt, isSteering) => {
-    treeScene.applyHandSteering(vx, targetTilt, isSteering);
-  },
-  onZoom: (targetDistance) => treeScene.applyHandZoom(targetDistance),
-  onPinchStart: () => {
-    dismissMenuForGesture();
-    if (treeScene.focusedIndex === null) {
-      photoOpenedByGesture = true;
-      treeScene.openFrontmostPhoto();
-    }
-  },
-  onPinchEnd: () => {
-    treeScene.closeFocusedPhoto();
-  },
-  onFlipChange: (flipped) => {
-    if (treeScene.setFocusedPhotoFlipped(flipped)) {
-      audioEngine.playChime("open");
-    }
-  },
-  onVHeartStart: () => {
-    if (!savedStateBeforeVHeart) {
-      savedStateBeforeVHeart = {
-        mode: treeScene.mode,
-        layout: treeScene.nebulaLayoutId,
-      };
-    }
-    treeScene.setNebulaLayout("heart");
-    if (treeScene.mode !== "nebula") {
-      treeScene.setMode("nebula");
-    }
-  },
-  onVHeartEnd: () => {
-    if (!savedStateBeforeVHeart) return;
-    const saved = savedStateBeforeVHeart;
-    savedStateBeforeVHeart = null;
-    treeScene.setNebulaLayout(saved.layout);
-    if (treeScene.mode !== saved.mode) {
-      treeScene.setMode(saved.mode);
-    }
-  },
-  onOpenPalm: () => {
-    if (treeScene.mode !== "nebula") {
-      treeScene.setMode("nebula");
-      showToast("Đã tách cây thành bầu trời sao");
-    }
-  },
-  onClosedFist: () => {
-    const hadPhoto = treeScene.focusedIndex !== null;
-    if (hadPhoto) {
-      treeScene.closeFocusedPhoto();
-    }
-    if (treeScene.mode !== "tree") {
-      treeScene.setMode("tree");
-      showToast(hadPhoto ? "Đã thu cây thông và đóng ảnh" : "Đã thu gọn về cây thông");
-    } else if (hadPhoto) {
-      showToast("Đã đóng ảnh");
-    }
-  },
-  onPeace: () => {
-    const currentIndex = THEME_ORDER.indexOf(treeScene.themeId);
-    const nextThemeId = THEME_ORDER[(currentIndex + 1) % THEME_ORDER.length];
-    treeScene.applyTheme(nextThemeId);
-    showToast(`Đã đổi màu cây: ${THEMES[nextThemeId].label}`);
-  },
-  onShaka: () => {
-    const selectableLayouts = NEBULA_LAYOUTS.filter((item) => item.id !== "heart");
-    const currentIndex = selectableLayouts.findIndex((item) => item.id === treeScene.nebulaLayoutId);
-    const nextLayout = selectableLayouts[(currentIndex + 1) % selectableLayouts.length];
-    treeScene.setNebulaLayout(nextLayout.id);
-    if (treeScene.mode !== "nebula") {
-      treeScene.setMode("nebula");
-    }
-    audioEngine.playChime("morph");
-    showToast(`Đã đổi hình sao: ${nextLayout.icon} ${nextLayout.label}`);
-  },
-  onThumbsUp: () => {
-    toggleMusicState();
-  },
-  onRock: () => {
-    toggleCarouselState();
-  },
-  onStatus: (text, gestureKey = "idle", progress = 0) => {
-    gesturePill.textContent = text;
-    setActiveGesture(gestureKey, progress);
-    document.body.classList.toggle("is-gesture-active", cameraActive && gestureKey !== "idle");
-  },
-});
-handTracker.syncMode(treeScene.mode);
+let handTrackerPromise = null;
+async function ensureHandTracker() {
+  if (handTracker) return handTracker;
+  if (handTrackerPromise) return handTrackerPromise;
+
+  handTrackerPromise = import("./handTracker.js?v=perf1")
+    .then(({ HandTracker }) => {
+      handTracker = new HandTracker({
+        videoEl,
+        canvasEl: handOverlay,
+        onRotate: (vx, targetTilt, isSteering) => {
+          treeScene.applyHandSteering(vx, targetTilt, isSteering);
+        },
+        onZoom: (targetDistance) => treeScene.applyHandZoom(targetDistance),
+        onPinchStart: () => {
+          dismissMenuForGesture();
+          if (treeScene.focusedIndex === null) {
+            photoOpenedByGesture = true;
+            treeScene.openFrontmostPhoto();
+          }
+        },
+        onPinchEnd: () => {
+          treeScene.closeFocusedPhoto();
+        },
+        onFlipChange: (flipped) => {
+          if (treeScene.setFocusedPhotoFlipped(flipped)) {
+            audioEngine.playChime("open");
+          }
+        },
+        onVHeartStart: () => {
+          if (!savedStateBeforeVHeart) {
+            savedStateBeforeVHeart = {
+              mode: treeScene.mode,
+              layout: treeScene.nebulaLayoutId,
+            };
+          }
+          treeScene.setNebulaLayout("heart");
+          if (treeScene.mode !== "nebula") {
+            treeScene.setMode("nebula");
+          }
+        },
+        onVHeartEnd: () => {
+          if (!savedStateBeforeVHeart) return;
+          const saved = savedStateBeforeVHeart;
+          savedStateBeforeVHeart = null;
+          treeScene.setNebulaLayout(saved.layout);
+          if (treeScene.mode !== saved.mode) {
+            treeScene.setMode(saved.mode);
+          }
+        },
+        onOpenPalm: () => {
+          if (treeScene.mode !== "nebula") {
+            treeScene.setMode("nebula");
+            showToast("Đã tách cây thành bầu trời sao");
+          }
+        },
+        onClosedFist: () => {
+          const hadPhoto = treeScene.focusedIndex !== null;
+          if (hadPhoto) {
+            treeScene.closeFocusedPhoto();
+          }
+          if (treeScene.mode !== "tree") {
+            treeScene.setMode("tree");
+            showToast(hadPhoto ? "Đã thu cây thông và đóng ảnh" : "Đã thu gọn về cây thông");
+          } else if (hadPhoto) {
+            showToast("Đã đóng ảnh");
+          }
+        },
+        onPeace: () => {
+          const currentIndex = THEME_ORDER.indexOf(treeScene.themeId);
+          const nextThemeId = THEME_ORDER[(currentIndex + 1) % THEME_ORDER.length];
+          treeScene.applyTheme(nextThemeId);
+          showToast(`Đã đổi màu cây: ${THEMES[nextThemeId].label}`);
+        },
+        onShaka: () => {
+          const selectableLayouts = NEBULA_LAYOUTS.filter((item) => item.id !== "heart");
+          const currentIndex = selectableLayouts.findIndex((item) => item.id === treeScene.nebulaLayoutId);
+          const nextLayout = selectableLayouts[(currentIndex + 1) % selectableLayouts.length];
+          treeScene.setNebulaLayout(nextLayout.id);
+          if (treeScene.mode !== "nebula") {
+            treeScene.setMode("nebula");
+          }
+          audioEngine.playChime("morph");
+          showToast(`Đã đổi hình sao: ${nextLayout.icon} ${nextLayout.label}`);
+        },
+        onThumbsUp: () => {
+          toggleMusicState();
+        },
+        onRock: () => {
+          toggleCarouselState();
+        },
+        onStatus: (text, gestureKey = "idle", progress = 0) => {
+          gesturePill.textContent = text;
+          setActiveGesture(gestureKey, progress);
+          document.body.classList.toggle("is-gesture-active", cameraActive && gestureKey !== "idle");
+        },
+      });
+      handTracker.syncMode(treeScene.mode);
+      return handTracker;
+    })
+    .catch((err) => {
+      handTrackerPromise = null;
+      throw err;
+    });
+
+  return handTrackerPromise;
+}
 
 // Style switcher
 styleButtons.forEach((btn) => {
@@ -750,7 +773,7 @@ function setCameraLabel(active) {
 
 btnCamera.addEventListener("click", async () => {
   if (cameraActive) {
-    handTracker.stop();
+    if (handTracker) handTracker.stop();
     cameraActive = false;
     if (tabDotCamera) tabDotCamera.hidden = true;
     document.body.classList.remove("is-gesture-active");
@@ -771,7 +794,8 @@ btnCamera.addEventListener("click", async () => {
   btnCamera.classList.remove("is-compact");
   cameraPip.hidden = false;
   try {
-    await handTracker.start();
+    const tracker = await ensureHandTracker();
+    await tracker.start();
     cameraActive = true;
     if (tabDotCamera) tabDotCamera.hidden = false;
     setCameraLabel(true);
@@ -779,7 +803,7 @@ btnCamera.addEventListener("click", async () => {
     scheduleCameraCompact(2000);
     showToast("Đã bật điều khiển bằng tay");
   } catch (err) {
-    handTracker.stop();
+    if (handTracker) handTracker.stop();
     cameraPip.hidden = true;
     cameraActive = false;
     if (tabDotCamera) tabDotCamera.hidden = true;

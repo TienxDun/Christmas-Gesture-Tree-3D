@@ -1,10 +1,5 @@
 import * as THREE from "three";
-import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
-import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
-import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
-import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
-import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
-import { THEMES } from "./themes.js?v=carousel1";
+import { THEMES } from "./themes.js?v=perf1";
 import {
   DEFAULT_MEMORIES,
   createMemoryCanvas,
@@ -18,15 +13,18 @@ import {
   computeOrnamentNebulaPositions,
   computeGiftNebulaPositions,
   computePhotoNebulaTransforms,
-} from "./nebulaLayouts.js?v=nebula2";
-import { Backdrop } from "./backdrop.js?v=backdrop3";
+} from "./nebulaLayouts.js?v=heart2";
+import { Backdrop } from "./backdrop.js?v=perf1";
+import { getQualityProfile } from "./perfConfig.js?v=perf1";
 
 const TREE_PARTICLE_COUNT = 5800;
-const TREE_PARTICLE_ECO = 3200;
+const TREE_PARTICLE_ECO = 2400;
 const RIBBON_PARTICLE_COUNT = 640;
-const RIBBON_PARTICLE_ECO = 360;
+const RIBBON_PARTICLE_ECO = 280;
 const SNOW_PARTICLE_COUNT = 480;
+const SNOW_PARTICLE_ECO = 240;
 const STARFIELD_COUNT = 650;
+const STARFIELD_ECO = 280;
 const TRAIL_COUNT = 72;
 const ORNAMENT_COUNT = 72;
 const GIFT_COUNT = 10;
@@ -263,9 +261,19 @@ export class TreeScene {
     this.theme = THEMES[this.themeId];
     this.memories = DEFAULT_MEMORIES.map((m) => ({ ...m }));
 
-    this.qualityMode = "high"; // "high" | "eco"
-    this.userLockedQuality = false;
-    this.useBloom = true;
+    this.qualityMode = options.initialQuality === "eco" ? "eco" : "high"; // "high" | "eco"
+    this.qualityProfile = getQualityProfile(this.qualityMode);
+    this.userLockedQuality = Boolean(options.lockQuality);
+    this.useBloom = this.qualityProfile.bloom;
+    this.composer = null;
+    this.bloomPass = null;
+    this._composerPromise = null;
+    this.envRT = null;
+    this._envPromise = null;
+    this._frameCounter = 0;
+    this._giftsDirty = true;
+    this._lastGiftMorph = -1;
+    this._lastRenderTime = 0;
     this.perfFrames = 0;
     this.perfTimeAcc = 0;
     this.lowFpsStreak = 0;
@@ -343,7 +351,9 @@ export class TreeScene {
 
     this._initRenderer();
     this._initLights();
-    this._initEnvironment();
+    if (this.qualityProfile.pmrem) {
+      this._ensureEnvironment();
+    }
     this._initStarfield();
     this.backdrop = new Backdrop(this.scene, this.theme, STAGE_Y - 0.6);
     this._initStageBase();
@@ -357,16 +367,17 @@ export class TreeScene {
     this._initStarTopper();
     this.carousel = new CarouselRing(this.theme.carousel, this.themeId);
     this.worldGroup.add(this.carousel.group);
+    this._applyQualityResources();
     this._rebuildPhotoMeshes();
-    this.applyTheme(this.themeId);
+    this.applyTheme(this.themeId, true);
     this.setNebulaLayout(this.nebulaLayoutId, true);
     this._bindEvents();
-    this._animate();
+    this._rafId = requestAnimationFrame(() => this._animate());
   }
 
   _getTargetPixelRatio() {
     const raw = window.devicePixelRatio || 1;
-    return this.qualityMode === "eco" ? 1.0 : Math.min(raw, 1.5);
+    return Math.min(raw, this.qualityProfile.dprCap);
   }
 
   _getDefaultCameraFraming(width, height) {
@@ -396,42 +407,77 @@ export class TreeScene {
     this.camera = new THREE.PerspectiveCamera(44, width / height, 0.1, 120);
     this.camera.position.set(0, framing.camY, this.cameraDistance);
 
-    this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+    this.renderer = new THREE.WebGLRenderer({
+      antialias: this.qualityMode === "high",
+      powerPreference: this.qualityMode === "eco" ? "default" : "high-performance",
+    });
     this.renderer.setSize(width, height);
     this.renderer.setPixelRatio(pr);
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.1;
     this.container.appendChild(this.renderer.domElement);
 
-    // Half-resolution bloom cuts GPU fill-rate by ~75% with smoother halo glow
-    this.composer = new EffectComposer(this.renderer);
-    this.composer.addPass(new RenderPass(this.scene, this.camera));
-
-    this.bloomPass = new UnrealBloomPass(
-      new THREE.Vector2(Math.max(1, Math.floor(width / 2)), Math.max(1, Math.floor(height / 2))),
-      this.theme.bloom.strength,
-      this.theme.bloom.radius,
-      this.theme.bloom.threshold
-    );
-    this.composer.addPass(this.bloomPass);
-    this.composer.addPass(new OutputPass());
+    if (this.useBloom) {
+      this._ensureComposer();
+    }
 
     this.worldGroup = new THREE.Group();
     this.scene.add(this.worldGroup);
   }
 
-  _initEnvironment() {
-    try {
-      const pmrem = new THREE.PMREMGenerator(this.renderer);
-      const envScene = new RoomEnvironment();
-      this.envRT = pmrem.fromScene(envScene, 0.04);
-      this.scene.environment = this.envRT.texture;
-      this.focusScene.environment = this.envRT.texture;
-      envScene.dispose();
-      pmrem.dispose();
-    } catch {
-      // Fallback safely if RoomEnvironment fails
-    }
+  _ensureComposer() {
+    if (this.composer || this._composerPromise) return;
+    this._composerPromise = Promise.all([
+      import("three/addons/postprocessing/EffectComposer.js"),
+      import("three/addons/postprocessing/RenderPass.js"),
+      import("three/addons/postprocessing/UnrealBloomPass.js"),
+      import("three/addons/postprocessing/OutputPass.js"),
+    ])
+      .then(([{ EffectComposer }, { RenderPass }, { UnrealBloomPass }, { OutputPass }]) => {
+        if (this.isPaused && !this.renderer) return;
+        const width = this.container.clientWidth || window.innerWidth;
+        const height = this.container.clientHeight || window.innerHeight;
+        // Half-resolution bloom cuts GPU fill-rate by ~75% with smoother halo glow
+        const composer = new EffectComposer(this.renderer);
+        composer.addPass(new RenderPass(this.scene, this.camera));
+
+        const bloomPass = new UnrealBloomPass(
+          new THREE.Vector2(Math.max(1, Math.floor(width / 2)), Math.max(1, Math.floor(height / 2))),
+          this.theme.bloom.strength,
+          this.theme.bloom.radius,
+          this.theme.bloom.threshold
+        );
+        composer.addPass(bloomPass);
+        composer.addPass(new OutputPass());
+
+        this.composer = composer;
+        this.bloomPass = bloomPass;
+      })
+      .catch(() => {
+        this._composerPromise = null;
+      });
+  }
+
+  _ensureEnvironment() {
+    if (this.envRT || this._envPromise) return;
+    this._envPromise = import("three/addons/environments/RoomEnvironment.js")
+      .then(({ RoomEnvironment }) => {
+        if (!this.renderer) return;
+        try {
+          const pmrem = new THREE.PMREMGenerator(this.renderer);
+          const envScene = new RoomEnvironment();
+          this.envRT = pmrem.fromScene(envScene, 0.04);
+          this.scene.environment = this.envRT.texture;
+          this.focusScene.environment = this.envRT.texture;
+          envScene.dispose();
+          pmrem.dispose();
+        } catch {
+          // Fallback safely if RoomEnvironment fails
+        }
+      })
+      .catch(() => {
+        this._envPromise = null;
+      });
   }
 
   _initLights() {
@@ -938,7 +984,9 @@ export class TreeScene {
       if (item.backTex) item.backTex.dispose();
       item.frontMat.dispose();
       item.backMat.dispose();
-      item.edgeMat.dispose();
+      if (item.edgeMat && item.edgeMat !== this.photoEdgeMat) {
+        item.edgeMat.dispose();
+      }
       item.highlightMat.dispose();
     });
     this.photoItems = [];
@@ -969,11 +1017,15 @@ export class TreeScene {
       backTex.colorSpace = THREE.SRGBColorSpace;
       backTex.anisotropy = 2;
 
-      const edgeMat = new THREE.MeshStandardMaterial({
-        color: new THREE.Color(this.theme.frameEdgeColor),
-        metalness: 0.85,
-        roughness: 0.24,
-      });
+      if (!this.photoEdgeMat) {
+        this.photoEdgeMat = new THREE.MeshStandardMaterial({
+          color: new THREE.Color(this.theme.frameEdgeColor),
+          metalness: 0.85,
+          roughness: 0.24,
+        });
+      }
+      this.photoEdgeMat.color.set(this.theme.frameEdgeColor);
+      const edgeMat = this.photoEdgeMat;
       const bodyMesh = new THREE.Mesh(this.photoBodyGeo, edgeMat);
       group.add(bodyMesh);
 
@@ -1055,6 +1107,9 @@ export class TreeScene {
   }
 
   _updatePhotoTexturesForTheme() {
+    if (this.photoEdgeMat) {
+      this.photoEdgeMat.color.set(this.theme.frameEdgeColor);
+    }
     this.photoItems.forEach((item) => {
       const oldFront = item.frontTex;
       const oldBack = item.backTex;
@@ -1081,14 +1136,17 @@ export class TreeScene {
     });
   }
 
-  setQualityMode(nextMode, isAuto = false) {
-    if (nextMode !== "high" && nextMode !== "eco") return;
-    if (!isAuto) this.userLockedQuality = true;
-    if (this.qualityMode === nextMode) return;
+  _applyQualityResources() {
+    const isEco = this.qualityMode === "eco";
+    this.qualityProfile = getQualityProfile(this.qualityMode);
+    this.useBloom = this.qualityProfile.bloom;
 
-    this.qualityMode = nextMode;
-    const isEco = nextMode === "eco";
-    this.useBloom = !isEco;
+    if (this.useBloom) {
+      this._ensureComposer();
+    }
+    if (this.qualityProfile.pmrem) {
+      this._ensureEnvironment();
+    }
 
     const pr = this._getTargetPixelRatio();
     this.renderer.setPixelRatio(pr);
@@ -1098,25 +1156,42 @@ export class TreeScene {
 
     this.treePoints.geometry.setDrawRange(0, isEco ? TREE_PARTICLE_ECO : TREE_PARTICLE_COUNT);
     this.ribbonPoints.geometry.setDrawRange(0, isEco ? RIBBON_PARTICLE_ECO : RIBBON_PARTICLE_COUNT);
+    this.snowPoints.geometry.setDrawRange(0, isEco ? SNOW_PARTICLE_ECO : SNOW_PARTICLE_COUNT);
+    this.starfield.geometry.setDrawRange(0, isEco ? STARFIELD_ECO : STARFIELD_COUNT);
     this.trailPoints.visible = !isEco;
     if (this.backdrop) this.backdrop.setEco(isEco);
+    this._giftsDirty = true;
+  }
+
+  setQualityMode(nextMode, isAuto = false) {
+    if (nextMode !== "high" && nextMode !== "eco") return;
+    if (!isAuto) this.userLockedQuality = true;
+    if (this.qualityMode === nextMode) return;
+
+    this.qualityMode = nextMode;
+    this._applyQualityResources();
+    if (this.bloomPass) {
+      this.bloomPass.strength = this.theme.bloom.strength;
+      this.bloomPass.threshold = this.theme.bloom.threshold;
+      this.bloomPass.radius = this.theme.bloom.radius;
+    }
 
     this.onQualityChange(nextMode, isAuto);
   }
 
   getPerfStats() {
+    const isEco = this.qualityMode === "eco";
     return {
       drawCalls: this.renderer.info.render.calls,
       triangles: this.renderer.info.render.triangles,
       qualityMode: this.qualityMode,
       bloomEnabled: this.useBloom,
       particleCount:
-        (this.qualityMode === "eco" ? TREE_PARTICLE_ECO + RIBBON_PARTICLE_ECO : TREE_PARTICLE_COUNT + RIBBON_PARTICLE_COUNT) +
-        SNOW_PARTICLE_COUNT,
+        (isEco ? TREE_PARTICLE_ECO + RIBBON_PARTICLE_ECO + SNOW_PARTICLE_ECO : TREE_PARTICLE_COUNT + RIBBON_PARTICLE_COUNT + SNOW_PARTICLE_COUNT),
     };
   }
 
-  applyTheme(themeId) {
+  applyTheme(themeId, skipPhotoRebuild = false) {
     const next = THEMES[themeId];
     if (!next) return;
     this.themeId = themeId;
@@ -1189,15 +1264,19 @@ export class TreeScene {
     this.keyLight.color.set(next.keyLightColor);
     this.rimLight.color.set(next.rimLightColor);
 
-    this.bloomPass.strength = next.bloom.strength;
-    this.bloomPass.threshold = next.bloom.threshold;
-    this.bloomPass.radius = next.bloom.radius;
+    if (this.bloomPass) {
+      this.bloomPass.strength = next.bloom.strength;
+      this.bloomPass.threshold = next.bloom.threshold;
+      this.bloomPass.radius = next.bloom.radius;
+    }
 
     if (this.carousel) {
       this.carousel.applyTheme(next.carousel, themeId);
     }
 
-    this._updatePhotoTexturesForTheme();
+    if (!skipPhotoRebuild) {
+      this._updatePhotoTexturesForTheme();
+    }
     this.onThemeChange(next);
   }
 
@@ -1441,8 +1520,10 @@ export class TreeScene {
       const framing = this._getDefaultCameraFraming(w, h);
       this.camera.position.y = framing.camY;
       this.renderer.setSize(w, h);
-      this.composer.setSize(w, h);
-      this.bloomPass.resolution.set(Math.max(1, Math.floor(w / 2)), Math.max(1, Math.floor(h / 2)));
+      if (this.composer && this.bloomPass) {
+        this.composer.setSize(w, h);
+        this.bloomPass.resolution.set(Math.max(1, Math.floor(w / 2)), Math.max(1, Math.floor(h / 2)));
+      }
       const pr = this._getTargetPixelRatio();
       this.renderer.setPixelRatio(pr);
       this.treeMaterial.uniforms.uPixelRatio.value = pr;
@@ -1659,52 +1740,60 @@ export class TreeScene {
       if (trailChanged) trailAttr.needsUpdate = true;
     }
 
-    // Update InstancedMesh ornaments (zero GC)
-    for (let i = 0; i < ORNAMENT_COUNT; i += 1) {
-      const d = this.ornamentData[i];
-      this._dummy.position.lerpVectors(d.treePos, d.nebulaPos, easeMorph);
-      this._dummy.position.y += Math.sin(this.elapsed * 1.35 + d.phase) * 0.036;
-      this._dummy.rotation.set(0, this.elapsed * 0.48 * speedFactor + d.phase, 0);
-      this._dummy.scale.setScalar(d.baseScale);
-      this._dummy.updateMatrix();
-      this.ornamentInst.setMatrixAt(i, this._dummy.matrix);
-    }
-    this.ornamentInst.instanceMatrix.needsUpdate = true;
-
-    // Update InstancedMesh gift boxes & bows (zero GC)
-    for (let i = 0; i < GIFT_COUNT; i += 1) {
-      const g = this.giftData[i];
-      this._dummy.position.lerpVectors(g.treePos, g.nebulaPos, easeMorph);
-      if (easeMorph > 0.02) {
-        this._dummy.position.y += Math.sin(this.elapsed * 1.2 + g.phase) * 0.14 * easeMorph;
+    // Update InstancedMesh ornaments (throttled to ~30Hz in eco mode)
+    const isEco = this.qualityMode === "eco";
+    this._frameCounter += 1;
+    if (!isEco || this._frameCounter % 2 === 0 || easeMorph > 0.01 && easeMorph < 0.99) {
+      for (let i = 0; i < ORNAMENT_COUNT; i += 1) {
+        const d = this.ornamentData[i];
+        this._dummy.position.lerpVectors(d.treePos, d.nebulaPos, easeMorph);
+        this._dummy.position.y += Math.sin(this.elapsed * 1.35 + d.phase) * 0.036;
+        this._dummy.rotation.set(0, this.elapsed * 0.48 * speedFactor + d.phase, 0);
+        this._dummy.scale.setScalar(d.baseScale);
+        this._dummy.updateMatrix();
+        this.ornamentInst.setMatrixAt(i, this._dummy.matrix);
       }
-      this._dummy.rotation.set(0, g.baseRotY + easeMorph * this.elapsed * 0.35, 0);
-      this._dummy.scale.copy(g.scale);
-      this._dummy.updateMatrix();
-      this._giftParentMat.copy(this._dummy.matrix);
-
-      this.giftBoxInst.setMatrixAt(i, this._giftParentMat);
-      this.giftBandXInst.setMatrixAt(i, this._giftParentMat);
-      this.giftBandZInst.setMatrixAt(i, this._giftParentMat);
-
-      // Two bow loops positioned in gift local space
-      this._bowDummy.position.set(-0.08, 0.54, 0);
-      this._bowDummy.rotation.set(0, 0, 0.5);
-      this._bowDummy.scale.setScalar(1);
-      this._bowDummy.updateMatrix();
-      this._bowLocalMat.multiplyMatrices(this._giftParentMat, this._bowDummy.matrix);
-      this.giftBowInst.setMatrixAt(i * 2, this._bowLocalMat);
-
-      this._bowDummy.position.set(0.08, 0.54, 0);
-      this._bowDummy.rotation.set(0, Math.PI * 0.5, -0.5);
-      this._bowDummy.updateMatrix();
-      this._bowLocalMat.multiplyMatrices(this._giftParentMat, this._bowDummy.matrix);
-      this.giftBowInst.setMatrixAt(i * 2 + 1, this._bowLocalMat);
+      this.ornamentInst.instanceMatrix.needsUpdate = true;
     }
-    this.giftBoxInst.instanceMatrix.needsUpdate = true;
-    this.giftBandXInst.instanceMatrix.needsUpdate = true;
-    this.giftBandZInst.instanceMatrix.needsUpdate = true;
-    this.giftBowInst.instanceMatrix.needsUpdate = true;
+
+    // Update InstancedMesh gift boxes & bows only when morphing or dirty (zero wasted matrix math while resting)
+    if (this._giftsDirty || easeMorph > 0.005 || Math.abs(easeMorph - this._lastGiftMorph) > 0.0005) {
+      this._giftsDirty = false;
+      this._lastGiftMorph = easeMorph;
+      for (let i = 0; i < GIFT_COUNT; i += 1) {
+        const g = this.giftData[i];
+        this._dummy.position.lerpVectors(g.treePos, g.nebulaPos, easeMorph);
+        if (easeMorph > 0.02) {
+          this._dummy.position.y += Math.sin(this.elapsed * 1.2 + g.phase) * 0.14 * easeMorph;
+        }
+        this._dummy.rotation.set(0, g.baseRotY + easeMorph * this.elapsed * 0.35, 0);
+        this._dummy.scale.copy(g.scale);
+        this._dummy.updateMatrix();
+        this._giftParentMat.copy(this._dummy.matrix);
+
+        this.giftBoxInst.setMatrixAt(i, this._giftParentMat);
+        this.giftBandXInst.setMatrixAt(i, this._giftParentMat);
+        this.giftBandZInst.setMatrixAt(i, this._giftParentMat);
+
+        // Two bow loops positioned in gift local space
+        this._bowDummy.position.set(-0.08, 0.54, 0);
+        this._bowDummy.rotation.set(0, 0, 0.5);
+        this._bowDummy.scale.setScalar(1);
+        this._bowDummy.updateMatrix();
+        this._bowLocalMat.multiplyMatrices(this._giftParentMat, this._bowDummy.matrix);
+        this.giftBowInst.setMatrixAt(i * 2, this._bowLocalMat);
+
+        this._bowDummy.position.set(0.08, 0.54, 0);
+        this._bowDummy.rotation.set(0, Math.PI * 0.5, -0.5);
+        this._bowDummy.updateMatrix();
+        this._bowLocalMat.multiplyMatrices(this._giftParentMat, this._bowDummy.matrix);
+        this.giftBowInst.setMatrixAt(i * 2 + 1, this._bowLocalMat);
+      }
+      this.giftBoxInst.instanceMatrix.needsUpdate = true;
+      this.giftBandXInst.instanceMatrix.needsUpdate = true;
+      this.giftBandZInst.instanceMatrix.needsUpdate = true;
+      this.giftBowInst.instanceMatrix.needsUpdate = true;
+    }
 
     // Star topper & volumetric lens flare
     this.starGroup.position.lerpVectors(this.starTreePos, this.starNebulaPos, easeMorph);
@@ -1729,7 +1818,9 @@ export class TreeScene {
       this.renderer.domElement.style.cursor = this.hoveredIndex !== null ? "pointer" : "grab";
     }
 
-    this.worldGroup.updateMatrixWorld(true);
+    if (!isEco || this.focusedIndex !== null || this._frameCounter % 3 === 0) {
+      this.worldGroup.updateMatrixWorld(true);
+    }
     this.focusScene.updateMatrixWorld(true);
 
     // Focused photo lives in focusScene (world space) so target directly in front of camera
@@ -1785,10 +1876,18 @@ export class TreeScene {
   _animate() {
     if (this.isPaused) return;
     this._rafId = requestAnimationFrame(() => this._animate());
+
+    // Gentle frame pacing in eco mode (targets ~45 FPS to keep mid/low-end devices cool & responsive)
+    const nowPerf = performance.now();
+    if (this.qualityMode === "eco" && nowPerf - this._lastRenderTime < 20) {
+      return;
+    }
+    this._lastRenderTime = nowPerf;
+
     const rawDt = this.clock.getDelta();
     const dt = Math.min(rawDt, 0.05);
     this._updateScene(dt, rawDt);
-    if (this.useBloom) {
+    if (this.useBloom && this.composer) {
       this.composer.render();
     } else {
       this.renderer.render(this.scene, this.camera);

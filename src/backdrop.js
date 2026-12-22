@@ -21,6 +21,7 @@ const SKY_FRAG = /* glsl */ `
   uniform float uTime;
   uniform float uMorph;
   uniform float uAurora;
+  uniform float uEco;
   uniform vec3 uZenith;
   uniform vec3 uMid;
   uniform vec3 uHorizon;
@@ -74,12 +75,15 @@ const SKY_FRAG = /* glsl */ `
     float warmAz = exp(-warmT * warmT);
     col = mix(col, uGlow, hGrad * (0.22 + 0.40 * warmAz) * (1.0 + 0.35 * uMorph));
 
-    // Two interleaved aurora ribbons
+    // Two interleaved aurora ribbons (eco uses single clean ribbon to cut per-pixel noise in half)
     float bandA = sin(az * 2.6 + uTime * 0.12 + noise(vec2(az * 1.5, uTime * 0.04)) * 2.4);
-    float bandB = sin(az * 4.3 - uTime * 0.09 + 1.7 + noise(vec2(az * 2.2, 7.0 + uTime * 0.05)) * 1.8);
     float auroraMask = smoothstep(0.05, 0.30, e) * fall(0.80, 0.26, e);
     float waveA = pow(max(0.0001, bandA * 0.5 + 0.5), 3.0);
-    float waveB = pow(max(0.0001, bandB * 0.5 + 0.5), 4.0) * 0.6;
+    float waveB = 0.0;
+    if (uEco < 0.5) {
+      float bandB = sin(az * 4.3 - uTime * 0.09 + 1.7 + noise(vec2(az * 2.2, 7.0 + uTime * 0.05)) * 1.8);
+      waveB = pow(max(0.0001, bandB * 0.5 + 0.5), 4.0) * 0.6;
+    }
     vec3 auroraCol = mix(uAuroraA, uAuroraB, 0.5 + 0.5 * sin(az + uTime * 0.08));
     col += auroraCol * auroraMask * (waveA + waveB) * uAurora * (1.0 + 0.25 * uMorph);
 
@@ -102,14 +106,16 @@ const SKY_FRAG = /* glsl */ `
         float s = fall(0.17, 0.0, d) * tw;
         col += uStar * s * starFade * 0.8;
       }
-      vec2 starUv2 = vec2(az * 74.0, elev * 150.0);
-      vec2 cell2 = floor(starUv2);
-      vec2 gv2 = fract(starUv2) - 0.5;
-      float h2 = hash(cell2 + 17.0);
-      if (h2 > 0.985) {
-        float d2 = length(gv2);
-        float tw2 = 0.5 + 0.5 * sin(uTime * (2.0 + h2 * 4.0) + h2 * 80.0);
-        col += uStar * fall(0.14, 0.0, d2) * tw2 * starFade * 0.42;
+      if (uEco < 0.5) {
+        vec2 starUv2 = vec2(az * 74.0, elev * 150.0);
+        vec2 cell2 = floor(starUv2);
+        vec2 gv2 = fract(starUv2) - 0.5;
+        float h2 = hash(cell2 + 17.0);
+        if (h2 > 0.985) {
+          float d2 = length(gv2);
+          float tw2 = 0.5 + 0.5 * sin(uTime * (2.0 + h2 * 4.0) + h2 * 80.0);
+          col += uStar * fall(0.14, 0.0, d2) * tw2 * starFade * 0.42;
+        }
       }
     }
 
@@ -117,7 +123,7 @@ const SKY_FRAG = /* glsl */ `
     float cycle = uTime / 11.0;
     float cid = floor(cycle);
     float ph = fract(cycle);
-    if (ph < 0.1 && elev > 0.1) {
+    if (uEco < 0.5 && ph < 0.1 && elev > 0.1) {
       float k = ph / 0.1;
       float sAz = (hash(vec2(cid, 1.0)) - 0.5) * 4.6;
       float sEl = 0.26 + 0.38 * hash(vec2(cid, 2.0));
@@ -183,6 +189,7 @@ const LAKE_VERT = /* glsl */ `
 const LAKE_FRAG = /* glsl */ `
   uniform float uTime;
   uniform float uMorph;
+  uniform float uEco;
   uniform vec3 uDeep;
   uniform vec3 uMidLake;
   uniform vec3 uHorizon;
@@ -218,10 +225,15 @@ const LAKE_FRAG = /* glsl */ `
     vec3 col = mix(farCol, uMidLake, fall(70.0, 10.0, dist));
     col = mix(col, uDeep, fall(12.0, 1.5, dist));
 
-    // Icy shimmer
-    float iceNoise = noise(vec2(xz.x * 0.45, xz.y * 1.8 + uTime * 0.08));
+    // Icy shimmer (simplified in eco to eliminate per-pixel value noise)
     float fadeEdge = fall(60.0, 4.0, dist);
-    col += uMidLake * 2.2 * iceNoise * 0.20 * fadeEdge;
+    float iceNoise = 0.5;
+    if (uEco < 0.5) {
+      iceNoise = noise(vec2(xz.x * 0.45, xz.y * 1.8 + uTime * 0.08));
+      col += uMidLake * 2.2 * iceNoise * 0.20 * fadeEdge;
+    } else {
+      col += uMidLake * 0.18 * fadeEdge;
+    }
 
     // Warm / cool glow pooling beneath the tree
     float corePool = exp(-dist * dist * 0.22);
@@ -229,23 +241,27 @@ const LAKE_FRAG = /* glsl */ `
     col += mix(uGlowA, uGlowB, 0.45 + 0.3 * uMorph) * corePool * (0.34 + 0.24 * uMorph);
     col += uGlowA * midPool * 0.12;
 
-    // Mirror streak stretching toward the viewer
-    float streak = exp(-abs(xz.x) * 0.40) * smoothstep(0.0, 3.5, xz.y) * fall(30.0, 4.0, xz.y);
-    float streakWave = 0.72 + 0.28 * sin(xz.y * 3.8 - uTime * 1.2 + iceNoise * 2.5);
-    col += mix(uGlowA, uGlowB, 0.5) * streak * streakWave * 0.12;
+    // Mirror streak stretching toward the viewer (simplified in eco)
+    if (uEco < 0.5) {
+      float streak = exp(-abs(xz.x) * 0.40) * smoothstep(0.0, 3.5, xz.y) * fall(30.0, 4.0, xz.y);
+      float streakWave = 0.72 + 0.28 * sin(xz.y * 3.8 - uTime * 1.2 + iceNoise * 2.5);
+      col += mix(uGlowA, uGlowB, 0.5) * streak * streakWave * 0.12;
+    }
 
     // Permanent concentric halo around the stage
     float baseRing = sin(dist * 5.2 - uTime * 1.85) * 0.5 + 0.5;
     float baseMask = exp(-abs(dist - 3.1) * 0.55);
     col += mix(uGlowA, uGlowB, 0.3) * pow(max(0.0001, baseRing), 5.0) * baseMask * 0.26;
 
-    // Ice glints
-    vec2 gcell = floor(xz * 2.2);
-    float gh = hash(gcell);
-    if (gh > 0.975) {
-      vec2 gl = fract(xz * 2.2) - 0.5;
-      float tw = 0.5 + 0.5 * sin(uTime * (1.2 + gh * 3.0) + gh * 40.0);
-      col += uGlowB * fall(0.22, 0.0, length(gl)) * tw * 0.22 * fadeEdge;
+    // Ice glints (skipped in eco mode to save fragment shader cycles on weak GPUs)
+    if (uEco < 0.5) {
+      vec2 gcell = floor(xz * 2.2);
+      float gh = hash(gcell);
+      if (gh > 0.975) {
+        vec2 gl = fract(xz * 2.2) - 0.5;
+        float tw = 0.5 + 0.5 * sin(uTime * (1.2 + gh * 3.0) + gh * 40.0);
+        col += uGlowB * fall(0.22, 0.0, length(gl)) * tw * 0.22 * fadeEdge;
+      }
     }
 
     // Interactive ripples: vec4(x, z, radius, alpha)
@@ -333,6 +349,7 @@ export class Backdrop {
       uTime: { value: 0 },
       uMorph: { value: 0 },
       uAurora: { value: 0.12 },
+      uEco: { value: 0 },
       uZenith: { value: new THREE.Color() },
       uMid: { value: new THREE.Color() },
       uHorizon: { value: new THREE.Color() },
@@ -363,6 +380,7 @@ export class Backdrop {
     this.lakeUniforms = {
       uTime: { value: 0 },
       uMorph: { value: 0 },
+      uEco: { value: 0 },
       uDeep: { value: new THREE.Color() },
       uMidLake: { value: new THREE.Color() },
       uHorizon: { value: new THREE.Color() },
@@ -462,6 +480,9 @@ export class Backdrop {
   setEco(isEco) {
     this.eco = Boolean(isEco);
     this.flakePoints.visible = !this.eco;
+    const val = this.eco ? 1 : 0;
+    this.skyUniforms.uEco.value = val;
+    this.lakeUniforms.uEco.value = val;
   }
 
   update(elapsed, dt, morph) {

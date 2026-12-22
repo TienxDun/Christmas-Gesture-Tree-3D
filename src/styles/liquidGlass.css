@@ -508,6 +508,20 @@
   background: rgba(255, 255, 255, 0.4);
 }
 
+/* Lighter glass compositing in Eco mode for smooth mid-tier/low-end GPU FPS */
+body.is-eco {
+  --lg-blur: 10px;
+  --lg-blur-modal: 12px;
+  --lg-saturate: 130%;
+  --lg-sheet-bg: rgba(12, 14, 18, 0.72);
+  --lg-modal-bg: rgba(11, 13, 18, 0.84);
+}
+
+body.is-eco .control-drawer::before,
+body.is-eco .photo-controls::before {
+  display: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .btn,
   .style-chip,

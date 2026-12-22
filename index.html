@@ -6,16 +6,30 @@
   <meta name="theme-color" content="#0d223d" />
   <link rel="icon" type="image/svg+xml" href="./src/assets/favicon.svg" />
   <link rel="apple-touch-icon" href="./src/assets/favicon.svg" />
-  <title>Cây Thông Ký Ức — Demo 4 Phong Cách 3D & Điều Khiển Tay</title>
+  <title>Cây Thông Ký Ức</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://unpkg.com" crossorigin />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link
     href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&display=swap"
     rel="stylesheet"
+    media="print"
+    onload="this.media='all'"
   />
+  <noscript>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&display=swap"
+      rel="stylesheet"
+    />
+  </noscript>
+  <style>
+    html,body{margin:0;height:100%;background:#120c08;color:#f9efe1;overflow:hidden;font-family:"Be Vietnam Pro",-apple-system,BlinkMacSystemFont,sans-serif}
+    #canvas-container{position:fixed;inset:0}
+  </style>
   <link rel="stylesheet" href="./src/styles/main.css?v=yt1" />
-  <link rel="stylesheet" href="./src/styles/liquidGlass.css?v=lg9" />
-  <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+  <link rel="stylesheet" href="./src/styles/liquidGlass.css?v=perf1" />
+  <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js" defer></script>
 
   <script type="importmap">
     {
@@ -402,6 +416,6 @@
   <div id="yt-audio-host" class="yt-audio-host" aria-hidden="true"></div>
   <div class="toast-region" id="toast-region" aria-live="polite"></div>
 
-  <script type="module" src="./src/main.js?v=lg5"></script>
+  <script type="module" src="./src/main.js?v=heart2"></script>
 </body>
 </html>

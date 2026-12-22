@@ -35,6 +35,44 @@ function heartPoint(t, scale = 0.28) {
   return { x, y };
 }
 
+// Arc-length parameterization keeps photos evenly spaced along the heart contour
+// instead of bunching up at the top notch (t≈0) and bottom tip (t≈π) where speed approaches zero.
+function sampleHeartByArcLength(count, scale = 0.268, samples = 256) {
+  if (count <= 0) return [];
+  const pts = [];
+  const cumLen = [0];
+  let prev = heartPoint(0, scale);
+  pts.push(prev);
+
+  for (let s = 1; s <= samples; s += 1) {
+    const t = (s / samples) * Math.PI * 2;
+    const p = heartPoint(t, scale);
+    pts.push(p);
+    cumLen.push(cumLen[s - 1] + Math.hypot(p.x - prev.x, p.y - prev.y));
+    prev = p;
+  }
+
+  const totalLen = cumLen[samples];
+  const out = [];
+  let seg = 0;
+
+  for (let i = 0; i < count; i += 1) {
+    const target = (i / count) * totalLen;
+    while (seg < samples - 1 && cumLen[seg + 1] < target) {
+      seg += 1;
+    }
+    const segLen = Math.max(1e-6, cumLen[seg + 1] - cumLen[seg]);
+    const frac = (target - cumLen[seg]) / segLen;
+    const a = pts[seg];
+    const b = pts[seg + 1];
+    out.push({
+      x: a.x + (b.x - a.x) * frac,
+      y: a.y + (b.y - a.y) * frac,
+    });
+  }
+  return out;
+}
+
 function fibonacciSpherePoint(i, total, radius) {
   const goldenAngle = Math.PI * (3 - Math.sqrt(5));
   const y = 1 - (i / Math.max(1, total - 1)) * 2;
@@ -279,6 +317,7 @@ export function computeGiftNebulaPositions(layoutId, count) {
 
 export function computePhotoNebulaTransforms(layoutId, count) {
   const out = [];
+  const heartSamples = layoutId === "heart" ? sampleHeartByArcLength(count, 0.268) : null;
   for (let i = 0; i < count; i += 1) {
     const t = i / Math.max(1, count);
     const a = t * Math.PI * 2;
@@ -291,13 +330,11 @@ export function computePhotoNebulaTransforms(layoutId, count) {
         break;
       }
       case "heart": {
-        // Half-step phase keeps even counts (e.g. 2, 4, 8) symmetrically on the lobes instead of the notch & bottom tip
-        const ha = ((i + 0.5) / Math.max(1, count)) * Math.PI * 2;
-        const hp = heartPoint(ha, 0.265);
-        const z = 0.8 + (i % 2 === 0 ? 0.3 : -0.3);
+        const hp = heartSamples[i];
+        const z = 0.8 + (i % 2 === 0 ? 0.22 : -0.22);
         const y = Math.max(MIN_SAFE_PHOTO_Y, hp.y);
         const pos = { x: hp.x, y, z };
-        // Face forward cleanly so the whole photo-heart reads beautifully like a gallery wall
+        // Face forward cleanly so the whole photo-heart reads symmetrically like a gallery wall
         out.push({ pos, lookAt: { x: hp.x, y, z: z + 5 } });
         break;
       }
