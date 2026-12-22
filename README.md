@@ -1,5 +1,10 @@
 # Cây Thông Ký Ức — 3D Interactive Christmas Tree
 
+[![CI/CD](https://github.com/TienxDun/Christmas-Gesture-Tree-3D/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/TienxDun/Christmas-Gesture-Tree-3D/actions/workflows/ci-cd.yml)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-success)](https://tienxdun.github.io/Christmas-Gesture-Tree-3D/)
+
+> **Demo trực tiếp:** https://tienxdun.github.io/Christmas-Gesture-Tree-3D/
+
 Ứng dụng web cây thông Noel 3D tương tác chạy hoàn toàn trên trình duyệt (không cần backend hay bước build), kết hợp **Three.js**, **MediaPipe HandLandmarker**, **Web Audio API**, **Lucide Icons** và **IndexedDB**.
 
 ## Tính năng nổi bật
