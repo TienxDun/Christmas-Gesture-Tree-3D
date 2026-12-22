@@ -1,0 +1,13 @@
+# Reference prototype (excluded from main repo)
+code-christmas-tree/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# Logs & dependencies
+*.log
+node_modules/

@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cây Thông Ký Ức — Demo 4 Phong Cách 3D & Điều Khiển Tay</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./src/styles/main.css?v=yt1" />
+  <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/",
+        "@mediapipe/tasks-vision": "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3"
+      }
+    }
+  </script>
+</head>
+<body data-theme="cozy-polaroid">
+  <div id="canvas-container" aria-label="Cảnh 3D cây thông Noel tương tác"></div>
+  <div class="vignette-overlay" aria-hidden="true"></div>
+
+  <header class="hud-top">
+    <div class="brand">
+      <h1 class="brand-title">Cây Thông Ký Ức</h1>
+      <p class="brand-subtitle" id="active-style-label">Ký Ức Ấm Áp Polaroid</p>
+    </div>
+
+    <div class="actions" role="toolbar" aria-label="Điều khiển nhanh">
+      <button type="button" class="btn btn-primary" id="btn-camera" aria-pressed="false">
+        <span class="btn-icon" aria-hidden="true"><i data-lucide="camera" class="ui-icon"></i></span>
+        <span class="btn-text">Bật camera</span>
+      </button>
+
+      <button
+        type="button"
+        class="btn btn-menu"
+        id="btn-menu"
+        aria-expanded="false"
+        aria-controls="control-drawer"
+        title="Mở / ẩn bảng điều khiển (phím M)"
+      >
+        <span class="btn-icon" aria-hidden="true"><i data-lucide="menu" class="ui-icon"></i></span>
+        <span class="btn-text">Menu</span>
+      </button>
+    </div>
+  </header>
+
+  <aside class="control-drawer" id="control-drawer" aria-label="Bảng điều khiển" hidden>
+    <div class="drawer-head">
+      <h2>Bảng điều khiển</h2>
+      <button type="button" class="drawer-close" id="btn-menu-close" aria-label="Đóng menu">
+        <i data-lucide="x" class="ui-icon" aria-hidden="true"></i>
+      </button>
+    </div>
+
+    <div class="drawer-tabs" role="tablist" aria-label="Nhóm điều khiển">
+      <button type="button" class="drawer-tab is-active" data-tab="tree" role="tab" aria-selected="true" aria-controls="panel-tree">
+        <i data-lucide="trees" class="ui-icon" aria-hidden="true"></i>
+        <span>Cây thông</span>
+      </button>
+      <button type="button" class="drawer-tab" data-tab="music" role="tab" aria-selected="false" aria-controls="panel-music">
+        <i data-lucide="music" class="ui-icon" aria-hidden="true"></i>
+        <span>Nhạc</span>
+        <span class="tab-dot" id="tab-dot-music" hidden></span>
+      </button>
+      <button type="button" class="drawer-tab" data-tab="gestures" role="tab" aria-selected="false" aria-controls="panel-gestures">
+        <i data-lucide="hand" class="ui-icon" aria-hidden="true"></i>
+        <span>Cử chỉ</span>
+        <span class="tab-dot" id="tab-dot-camera" hidden></span>
+      </button>
+    </div>
+
+    <div class="drawer-body">
+      <div class="drawer-panel" id="panel-tree" data-panel="tree" role="tabpanel">
+        <button type="button" class="btn btn-primary btn-full drawer-hero-btn" id="btn-album" title="Thêm ảnh và chỉnh sửa lời chúc">
+          <span class="drawer-hero-left">
+            <span class="btn-icon" aria-hidden="true"><i data-lucide="images" class="ui-icon"></i></span>
+            <span class="btn-text">Ảnh &amp; Lời chúc</span>
+          </span>
+          <i data-lucide="chevron-right" class="ui-icon drawer-hero-arrow" aria-hidden="true"></i>
+        </button>
+
+        <section class="drawer-section" aria-label="Phong cách cây thông">
+          <h3 class="drawer-section-title">Phong cách</h3>
+          <div class="style-grid">
+            <button type="button" class="style-chip is-active" data-style="cozy-polaroid" aria-pressed="true">
+              <span class="swatch swatch-cozy" aria-hidden="true"></span>
+              <span>Ký Ức Ấm Áp</span>
+            </button>
+            <button type="button" class="style-chip" data-style="luxury-gold" aria-pressed="false">
+              <span class="swatch swatch-gold" aria-hidden="true"></span>
+              <span>Hoàng Kim</span>
+            </button>
+            <button type="button" class="style-chip" data-style="rose-crystal" aria-pressed="false">
+              <span class="swatch swatch-rose" aria-hidden="true"></span>
+              <span>Thạch Anh Hồng</span>
+            </button>
+            <button type="button" class="style-chip" data-style="aurora-frost" aria-pressed="false">
+              <span class="swatch swatch-aurora" aria-hidden="true"></span>
+              <span>Bắc Cực Quang</span>
+            </button>
+          </div>
+        </section>
+
+        <section class="drawer-section" aria-label="Tinh vân và quỹ đạo">
+          <h3 class="drawer-section-title">Tinh vân &amp; Quỹ đạo</h3>
+          <button type="button" class="btn btn-full" id="btn-mode" aria-pressed="false">
+            <span class="btn-icon" aria-hidden="true"><i data-lucide="sparkles" class="ui-icon"></i></span>
+            <span class="btn-text">Xòe tinh vân</span>
+          </button>
+          <div class="nebula-grid" role="group" aria-label="Chọn quỹ đạo tinh vân">
+            <button type="button" class="nebula-chip is-active" data-layout="sphere" aria-pressed="true"><i data-lucide="globe" class="ui-icon" aria-hidden="true"></i><span>Quả cầu</span></button>
+            <button type="button" class="nebula-chip" data-layout="galaxy" aria-pressed="false"><i data-lucide="sparkles" class="ui-icon" aria-hidden="true"></i><span>Thiên hà</span></button>
+            <button type="button" class="nebula-chip" data-layout="saturn" aria-pressed="false"><i data-lucide="orbit" class="ui-icon" aria-hidden="true"></i><span>Sao Thổ</span></button>
+            <button type="button" class="nebula-chip" data-layout="helix" aria-pressed="false"><i data-lucide="dna" class="ui-icon" aria-hidden="true"></i><span>Xoắn kép</span></button>
+          </div>
+        </section>
+
+        <section class="drawer-section" aria-label="Tùy chọn hiển thị và cài đặt">
+          <h3 class="drawer-section-title">Hiển thị &amp; Cài đặt</h3>
+          <div class="utility-grid">
+            <button type="button" class="btn" id="btn-carousel" aria-pressed="true" title="Hiện/ẩn vòng quay ngựa gỗ tuần lộc">
+              <span class="btn-icon" aria-hidden="true"><i data-lucide="ferris-wheel" class="ui-icon"></i></span>
+              <span class="btn-text">Ngựa gỗ</span>
+            </button>
+            <button type="button" class="btn" id="btn-quality" aria-pressed="false" title="Chuyển chế độ Đồ họa cao / Mượt nhẹ">
+              <span class="btn-icon" aria-hidden="true"><i data-lucide="sparkles" class="ui-icon"></i></span>
+              <span class="btn-text">Cao</span>
+            </button>
+          </div>
+          <button type="button" class="btn btn-full drawer-setting-btn" id="btn-sfx" aria-pressed="false" title="Bật / tắt âm thanh chuông khi thao tác cử chỉ">
+            <span class="btn-icon" aria-hidden="true"><i data-lucide="bell-off" class="ui-icon"></i></span>
+            <span class="btn-text">Tiếng cử chỉ: Tắt</span>
+          </button>
+        </section>
+      </div>
+
+      <div class="drawer-panel" id="panel-music" data-panel="music" role="tabpanel" hidden>
+        <section class="drawer-section" aria-label="Playlist nhạc Giáng sinh">
+          <div class="playlist-player">
+            <div class="playlist-now">
+              <div class="playlist-now-title" id="playlist-now-title">We Wish You a Merry Christmas</div>
+              <div class="playlist-now-sub" id="playlist-now-sub">Nhịp nhanh, tưng bừng · 148 BPM</div>
+            </div>
+            <div class="playlist-controls" role="group" aria-label="Điều khiển phát nhạc">
+              <button type="button" class="playlist-ctrl-btn" id="btn-prev-track" aria-label="Bài trước"><i data-lucide="skip-back" class="ui-icon" aria-hidden="true"></i></button>
+              <button type="button" class="playlist-ctrl-btn is-primary" id="btn-play-track" aria-label="Phát hoặc tạm dừng nhạc" aria-pressed="false"><i data-lucide="play" class="ui-icon" aria-hidden="true"></i></button>
+              <button type="button" class="playlist-ctrl-btn" id="btn-next-track" aria-label="Bài tiếp theo"><i data-lucide="skip-forward" class="ui-icon" aria-hidden="true"></i></button>
+              <button type="button" class="playlist-ctrl-btn is-add" id="btn-add-music" title="Thêm file nhạc MP3/WAV từ máy"><i data-lucide="plus" class="ui-icon" aria-hidden="true"></i><span>MP3</span></button>
+            </div>
+            <div class="playlist-volume">
+              <span class="playlist-volume-icon" aria-hidden="true"><i data-lucide="volume-2" class="ui-icon"></i></span>
+              <input type="range" id="music-volume" min="0" max="100" value="72" aria-label="Âm lượng nhạc" />
+              <span class="playlist-volume-label" id="music-volume-label">72%</span>
+            </div>
+            <form class="playlist-yt-form" id="youtube-add-form" autocomplete="off" novalidate>
+              <input type="url" id="youtube-url-input" class="playlist-yt-input" placeholder="Dán link YouTube để phát..." aria-label="Dán link YouTube" />
+              <button type="submit" class="playlist-ctrl-btn is-yt-add" id="btn-add-youtube" title="Thêm nhạc từ YouTube">
+                <i data-lucide="youtube" class="ui-icon" aria-hidden="true"></i><span>Thêm</span>
+              </button>
+            </form>
+          </div>
+          <ul class="playlist-list" id="playlist-list" aria-label="Danh sách bài hát"></ul>
+          <input type="file" id="music-file-input" multiple accept="audio/*" hidden />
+        </section>
+      </div>
+
+      <div class="drawer-panel" id="panel-gestures" data-panel="gestures" role="tabpanel" hidden>
+        <section class="drawer-section" aria-label="Cử chỉ điều khiển bằng tay">
+          <p class="gesture-hud-foot is-banner" id="gesture-hud-foot">Bấm "Bật camera" ở góc trên để điều khiển bằng tay</p>
+          <ul class="gesture-hud-list">
+            <li class="gesture-hud-item" data-gesture="rotate">
+              <span class="gesture-hud-icon" aria-hidden="true">👋</span>
+              <span class="gesture-hud-copy">
+                <strong>Di tay trái / phải / lên / xuống</strong>
+                <span>Xoay góc nhìn · để tay giữa khung là dừng</span>
+              </span>
+            </li>
+            <li class="gesture-hud-item" data-gesture="zoom">
+              <span class="gesture-hud-icon" aria-hidden="true">🔍</span>
+              <span class="gesture-hud-copy">
+                <strong>Đưa tay lại gần / ra xa cam</strong>
+                <span>Phóng to / thu nhỏ cây thông</span>
+              </span>
+            </li>
+            <li class="gesture-hud-item" data-gesture="pinch">
+              <span class="gesture-hud-icon" aria-hidden="true">👌</span>
+              <span class="gesture-hud-copy">
+                <strong>Giơ tay hình OK (giữ yên)</strong>
+                <span>Mở xem ảnh đang gần nhất</span>
+              </span>
+            </li>
+            <li class="gesture-hud-item" data-gesture="flip">
+              <span class="gesture-hud-icon" aria-hidden="true">🔄</span>
+              <span class="gesture-hud-copy">
+                <strong>Lật bàn tay (khi đang giữ hình OK)</strong>
+                <span>Xoay cổ tay úp/ngửa để lật xem lời chúc mặt sau</span>
+              </span>
+            </li>
+            <li class="gesture-hud-item" data-gesture="open">
+              <span class="gesture-hud-icon" aria-hidden="true">🖐️</span>
+              <span class="gesture-hud-copy">
+                <strong>Xòe rộng cả bàn tay (giữ yên)</strong>
+                <span>Tách cây thông thành bầu trời sao</span>
+              </span>
+            </li>
+            <li class="gesture-hud-item" data-gesture="fist">
+              <span class="gesture-hud-icon" aria-hidden="true">✊</span>
+              <span class="gesture-hud-copy">
+                <strong>Nắm chặt tay lại (giữ yên)</strong>
+                <span>Gom lại thành cây thông &amp; đóng ảnh</span>
+              </span>
+            </li>
+            <li class="gesture-hud-item" data-gesture="vheart">
+              <span class="gesture-hud-icon" aria-hidden="true">💖</span>
+              <span class="gesture-hud-copy">
+                <strong>Tạo chữ V ngón cái + trỏ (giữ yên)</strong>
+                <span>Hiện hình Trái tim · thả ra về như cũ</span>
+              </span>
+            </li>
+            <li class="gesture-hud-item" data-gesture="peace">
+              <span class="gesture-hud-icon" aria-hidden="true">✌️</span>
+              <span class="gesture-hud-copy">
+                <strong>Giơ 2 ngón kiểu Say Hi (giữ yên)</strong>
+                <span>Đổi màu &amp; kiểu trang trí cây thông</span>
+              </span>
+            </li>
+            <li class="gesture-hud-item" data-gesture="shaka">
+              <span class="gesture-hud-icon" aria-hidden="true">🤙</span>
+              <span class="gesture-hud-copy">
+                <strong>Giơ ngón cái &amp; ngón út (giữ yên)</strong>
+                <span>Đổi hình bầu trời sao (hành tinh, xoắn kép…)</span>
+              </span>
+            </li>
+            <li class="gesture-hud-item" data-gesture="thumbsUp">
+              <span class="gesture-hud-icon" aria-hidden="true">👍</span>
+              <span class="gesture-hud-copy">
+                <strong>Giơ ngón cái Like (giữ yên)</strong>
+                <span>Bật / tắt nhạc Giáng sinh</span>
+              </span>
+            </li>
+            <li class="gesture-hud-item" data-gesture="rock">
+              <span class="gesture-hud-icon" aria-hidden="true">🤟</span>
+              <span class="gesture-hud-copy">
+                <strong>Giơ ngón trỏ &amp; ngón út (giữ yên)</strong>
+                <span>Hiện / ẩn vòng quay ngựa gỗ</span>
+              </span>
+            </li>
+          </ul>
+          <p class="shortcut-note">Dùng chuột: Kéo để xoay · Lăn để phóng to/nhỏ · Bấm ảnh để xem &amp; lật (Phím tắt: M, Space, F, ←/→, Esc)</p>
+        </section>
+      </div>
+    </div>
+  </aside>
+
+  <div class="photo-controls" id="photo-controls" hidden>
+    <button type="button" class="photo-nav-btn" id="btn-prev-photo" aria-label="Ảnh trước"><i data-lucide="chevron-left" class="ui-icon" aria-hidden="true"></i></button>
+    <div class="photo-meta">
+      <div class="photo-title" id="photo-title">—</div>
+      <div class="photo-date" id="photo-date"></div>
+    </div>
+    <button type="button" class="photo-nav-btn" id="btn-next-photo" aria-label="Ảnh tiếp theo"><i data-lucide="chevron-right" class="ui-icon" aria-hidden="true"></i></button>
+    <button type="button" class="photo-flip-btn" id="btn-flip-photo" aria-pressed="false" title="Lật xem lời chúc mặt sau (phím F)"><i data-lucide="refresh-cw" class="ui-icon" aria-hidden="true"></i><span class="btn-text">Lật thiệp</span></button>
+    <button type="button" class="photo-edit-btn" id="btn-edit-photo" title="Sửa tên, ngày và lời chúc"><i data-lucide="pencil" class="ui-icon" aria-hidden="true"></i><span class="btn-text">Sửa</span></button>
+    <button type="button" class="photo-close-btn" id="btn-close-photo">Đóng</button>
+  </div>
+
+  <div class="camera-pip" id="camera-pip" hidden>
+    <div class="pip-frame">
+      <video id="webcam" autoplay playsinline muted></video>
+      <canvas id="hand-overlay"></canvas>
+    </div>
+    <div class="gesture-pill" id="gesture-pill">Giơ tay lên trước camera nhé…</div>
+  </div>
+
+  <div class="album-modal-backdrop" id="album-modal" role="dialog" aria-modal="true" aria-labelledby="album-modal-title" hidden>
+    <div class="album-modal">
+      <header class="album-header">
+        <div>
+          <h2 id="album-modal-title">Ảnh &amp; Lời chúc</h2>
+          <p class="album-subtitle">
+            <span id="album-count">8 tấm ảnh</span>
+            <span aria-hidden="true">·</span>
+            <span class="album-save-status" id="album-save-status">✓ Đã tự động lưu</span>
+          </p>
+        </div>
+        <button type="button" class="drawer-close" id="btn-album-close" aria-label="Đóng quản lý ảnh"><i data-lucide="x" class="ui-icon" aria-hidden="true"></i></button>
+      </header>
+
+      <div class="album-toolbar">
+        <div class="album-dropzone" id="album-dropzone">
+          <button type="button" class="btn btn-primary" id="btn-album-pick">
+            <span class="btn-icon" aria-hidden="true"><i data-lucide="plus" class="ui-icon"></i></span>
+            <span class="btn-text">Chọn ảnh từ máy</span>
+          </button>
+          <span class="album-drop-hint">hoặc kéo thả nhiều ảnh vào đây</span>
+          <input type="file" id="album-file-input" multiple accept="image/*" hidden />
+          <input type="file" id="album-replace-input" accept="image/*" hidden />
+        </div>
+
+        <div class="album-toolbar-right">
+          <label class="album-switch" id="album-hide-defaults-wrap" hidden>
+            <input type="checkbox" id="album-hide-defaults" />
+            <span>Chỉ hiện ảnh của tôi</span>
+          </label>
+          <button type="button" class="btn album-reset-btn" id="btn-album-reset" title="Khôi phục 8 ảnh mẫu ban đầu">Khôi phục mẫu</button>
+        </div>
+      </div>
+
+      <div class="album-body">
+        <div class="album-list-pane">
+          <ul class="album-list" id="album-list" aria-label="Danh sách ảnh trên cây thông"></ul>
+        </div>
+
+        <div class="album-editor-pane">
+          <div class="album-preview-wrap">
+            <canvas id="album-preview-canvas" width="256" height="310" aria-label="Xem trước tấm thiệp"></canvas>
+            <div class="album-preview-actions">
+              <div class="album-preview-nav">
+                <button type="button" class="btn" id="btn-album-prev" title="Chuyển sang ảnh trước"><i data-lucide="chevron-left" class="ui-icon" aria-hidden="true"></i><span>Trước</span></button>
+                <button type="button" class="btn" id="btn-album-next" title="Chuyển sang ảnh tiếp"><span>Tiếp</span><i data-lucide="chevron-right" class="ui-icon" aria-hidden="true"></i></button>
+              </div>
+              <button type="button" class="btn" id="btn-album-flip-preview" aria-pressed="false"><i data-lucide="refresh-cw" class="ui-icon" aria-hidden="true"></i><span class="btn-text">Lật xem mặt sau</span></button>
+              <button type="button" class="btn" id="btn-album-replace-photo"><i data-lucide="image-plus" class="ui-icon" aria-hidden="true"></i><span class="btn-text">Đổi ảnh</span></button>
+            </div>
+          </div>
+
+          <div class="album-form">
+            <label class="album-field">
+              <span>Tên kỷ niệm</span>
+              <input type="text" id="album-input-title" maxlength="48" placeholder="Ví dụ: Đêm Giáng sinh ấm áp" />
+            </label>
+
+            <label class="album-field">
+              <span>Ngày kỷ niệm</span>
+              <div class="album-date-row">
+                <input type="text" id="album-input-date" maxlength="24" placeholder="24.12.2025" />
+                <div class="album-date-picker-btn" id="btn-album-date-picker" title="Chọn ngày trên lịch">
+                  <i data-lucide="calendar" class="ui-icon" aria-hidden="true"></i>
+                  <input type="date" id="album-input-date-picker" aria-label="Chọn ngày trên lịch" />
+                </div>
+              </div>
+            </label>
+
+            <label class="album-field">
+              <div class="album-field-head">
+                <span>Lời chúc mặt sau</span>
+                <span class="album-counter" id="album-wish-counter">0/180</span>
+              </div>
+              <textarea id="album-input-wish" rows="3" maxlength="180" placeholder="Viết lời chúc ngọt ngào khi lật tấm thiệp…"></textarea>
+            </label>
+
+            <div class="wish-presets-wrap">
+              <span class="wish-presets-label">Gợi ý nhanh (bấm để chọn):</span>
+              <div class="wish-chips" id="album-wish-chips"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="yt-audio-host" class="yt-audio-host" aria-hidden="true"></div>
+  <div class="toast-region" id="toast-region" aria-live="polite"></div>
+
+  <script type="module" src="./src/main.js?v=yt1"></script>
+</body>
+</html>
