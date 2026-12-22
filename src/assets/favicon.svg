@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
+  <defs>
+    <linearGradient id="bg2" x1="8" y1="2" x2="56" y2="62" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#183658"/>
+      <stop offset="55%" stop-color="#0d223d"/>
+      <stop offset="100%" stop-color="#071121"/>
+    </linearGradient>
+    <radialGradient id="aurora2" cx="28%" cy="18%" r="65%">
+      <stop offset="0%" stop-color="#60efff" stop-opacity="0.34"/>
+      <stop offset="55%" stop-color="#5d7cfa" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#071121" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="glassBottom2" x1="32" y1="30" x2="32" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#8ff3ff" stop-opacity="0.46"/>
+      <stop offset="100%" stop-color="#4e89c9" stop-opacity="0.18"/>
+    </linearGradient>
+    <linearGradient id="glassMid2" x1="32" y1="22" x2="32" y2="43" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#d4fcff" stop-opacity="0.58"/>
+      <stop offset="100%" stop-color="#5fa8de" stop-opacity="0.24"/>
+    </linearGradient>
+    <linearGradient id="glassTop2" x1="32" y1="15" x2="32" y2="33" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.88"/>
+      <stop offset="100%" stop-color="#8be9ff" stop-opacity="0.42"/>
+    </linearGradient>
+    <linearGradient id="rim2" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#d8fbff" stop-opacity="0.55"/>
+      <stop offset="45%" stop-color="#80d4ff" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#8b9eff" stop-opacity="0.35"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Squircle base -->
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#bg2)"/>
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#aurora2)"/>
+  <rect x="2.75" y="2.75" width="58.5" height="58.5" rx="15.25" stroke="url(#rim2)" stroke-width="1.5"/>
+
+  <!-- Soft glass pedestal shadow -->
+  <ellipse cx="32" cy="54.5" rx="14" ry="2.6" fill="#4de1ff" fill-opacity="0.18"/>
+
+  <!-- Bottom glass tier -->
+  <path
+    d="M32 29 L50 49.5 C51.2 50.9 50.2 53 48.3 53 H15.7 C13.8 53 12.8 50.9 14 49.5 Z"
+    fill="url(#glassBottom2)"
+    stroke="#b7f6ff"
+    stroke-opacity="0.48"
+    stroke-width="1.2"
+    stroke-linejoin="round"
+  />
+  <!-- Middle glass tier -->
+  <path
+    d="M32 21.5 L45.5 38.5 C46.6 39.9 45.6 42 43.8 42 H20.2 C18.4 42 17.4 39.9 18.5 38.5 Z"
+    fill="url(#glassMid2)"
+    stroke="#d8fbff"
+    stroke-opacity="0.62"
+    stroke-width="1.2"
+    stroke-linejoin="round"
+  />
+  <!-- Top glass tier -->
+  <path
+    d="M32 14.5 L41 28.2 C42 29.7 40.9 31.6 39.1 31.6 H24.9 C23.1 31.6 22 29.7 23 28.2 Z"
+    fill="url(#glassTop2)"
+    stroke="#ffffff"
+    stroke-opacity="0.82"
+    stroke-width="1.2"
+    stroke-linejoin="round"
+  />
+
+  <!-- Warm star accent floating above apex -->
+  <circle cx="32" cy="11" r="6" fill="#ffe7a6" fill-opacity="0.32"/>
+  <path
+    d="M32 6 L33.6 9.8 L37.4 11.4 L33.6 13 L32 16.8 L30.4 13 L26.6 11.4 L30.4 9.8 Z"
+    fill="#fff2c2"
+  />
+</svg>

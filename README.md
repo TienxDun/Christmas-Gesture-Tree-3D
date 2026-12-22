@@ -21,6 +21,7 @@
 - **Playlist Giáng sinh & Âm thanh**: 6 bản nhạc hộp nhạc (Web Audio API synth), hỗ trợ thêm file nhạc từ máy (`MP3`, `WAV`, `M4A`, `OGG`…), phát nhạc trực tiếp từ **link YouTube** (YouTube IFrame API, tự lưu danh sách), chỉnh âm lượng và công tắc bật/tắt **Tiếng cử chỉ** (lưu qua `localStorage`).
 - **Bảng điều khiển 3 tab gọn gàng** (`Cây thông` · `Nhạc` · `Cử chỉ`): Khi mở Menu trên desktop, cây thông tự trượt mượt sang giữa khoảng trống bên trái; có chế độ **Cao / Mượt** (tự tối ưu FPS khi cần) và hỗ trợ mở song song Camera + Menu.
 - **Tập trung không che khuất**: Thẻ ảnh đang phóng to render trên lớp `focusScene` riêng (xóa depth buffer), đảm bảo không bao giờ bị quả châu hay vật thể 3D khác che mất mặt trước lẫn mặt sau.
+- **Giao diện Apple Liquid Glass & Favicon 3D**: Toàn bộ bảng điều khiển, nút bấm, tab, playlist và modal dùng hệ vật liệu kính lỏng nhiều lớp (dual specular rim, phản chiếu sáng theo con trỏ chuột và bộ lọc quang học SVG không làm mờ chữ), đi kèm favicon **Liquid Glass Tree**.
 
 ## Cách chạy trên máy
 
@@ -91,7 +92,12 @@ Christmas/
 │   ├── youtubeUtils.js     # Parse link YouTube, lấy tên oEmbed & lưu danh sách YouTube
 │   ├── musicPlaylist.js    # Danh sách 6 bản nhạc Giáng sinh tích hợp
 │   ├── icons.js            # Helper Lucide Icons
-│   └── styles/main.css     # Hệ thống giao diện kính mờ responsive 4 theme
+│   ├── liquidGlass.js      # Ánh sáng phản chiếu Liquid Glass theo con trỏ chuột
+│   ├── assets/
+│   │   └── favicon.svg     # Favicon Liquid Glass Tree
+│   └── styles/
+│       ├── main.css        # Hệ thống giao diện responsive 4 theme
+│       └── liquidGlass.css # Lớp vật liệu Apple Liquid Glass cho toàn bộ UI
 └── tests/
     ├── audioEngine.test.js
     ├── gestureMath.test.js

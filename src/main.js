@@ -1,5 +1,5 @@
 import { TreeScene } from "./treeScene.js?v=nebula2";
-import { HandTracker } from "./handTracker.js?v=shaka1";
+import { HandTracker } from "./handTracker.js?v=fist1";
 import { AudioEngine } from "./audioEngine.js?v=yt1";
 import { DEFAULT_MEMORIES, loadImageFile } from "./photoGenerator.js?v=album1";
 import {
@@ -11,6 +11,7 @@ import {
 } from "./memoryStore.js?v=album1";
 import { AlbumModal } from "./albumModal.js?v=lucide1";
 import { refreshIcons, setIcon } from "./icons.js?v=lucide1";
+import { initLiquidGlass } from "./liquidGlass.js?v=lg1";
 import { loadSettings, saveSettings } from "./settingsStore.js?v=yt1";
 import {
   parseYouTubeVideoId,
@@ -285,6 +286,7 @@ function syncSfxUi(enabled) {
 }
 
 let hasMounted = false;
+let handTracker = null;
 let photoOpenedByGesture = false;
 let cameraActive = false;
 let savedStateBeforeVHeart = null;
@@ -326,6 +328,7 @@ syncMusicUi(false);
 syncSfxUi(audioEngine.sfxEnabled);
 setDrawerTab(userSettings.drawerTab, false);
 refreshIcons();
+initLiquidGlass();
 
 function dismissMenuForGesture() {
   if (!controlDrawer.hidden) {
@@ -405,7 +408,7 @@ const treeScene = new TreeScene(container, {
     const isNebula = mode === "nebula";
     btnMode.setAttribute("aria-pressed", String(isNebula));
     btnMode.querySelector(".btn-text").textContent = isNebula ? "Thu cây thông" : "Xòe tinh vân";
-    if (typeof handTracker !== "undefined") {
+    if (handTracker) {
       handTracker.syncMode(mode);
     }
     if (hasMounted) {
@@ -451,7 +454,7 @@ if (userSettings.mode === "nebula") {
 }
 hasMounted = true;
 
-const handTracker = new HandTracker({
+handTracker = new HandTracker({
   videoEl,
   canvasEl: handOverlay,
   onRotate: (vx, targetTilt, isSteering) => {
@@ -541,6 +544,7 @@ const handTracker = new HandTracker({
     document.body.classList.toggle("is-gesture-active", cameraActive && gestureKey !== "idle");
   },
 });
+handTracker.syncMode(treeScene.mode);
 
 // Style switcher
 styleButtons.forEach((btn) => {
@@ -675,7 +679,33 @@ if (btnSfx) {
   });
 }
 
-// Camera hand-tracking toggle
+// Camera hand-tracking toggle (auto-collapses to icon-only circle 2s after toggling)
+let cameraCompactTimer = null;
+
+function scheduleCameraCompact(delayMs = 2000) {
+  if (cameraCompactTimer !== null) {
+    clearTimeout(cameraCompactTimer);
+    cameraCompactTimer = null;
+  }
+  btnCamera.classList.remove("is-compact");
+  cameraCompactTimer = setTimeout(() => {
+    cameraCompactTimer = null;
+    btnCamera.classList.add("is-compact");
+  }, delayMs);
+}
+
+function setCameraLabel(active) {
+  const label = active ? "Tắt camera" : "Bật camera";
+  btnCamera.setAttribute("aria-pressed", String(active));
+  btnCamera.setAttribute("aria-label", label);
+  btnCamera.setAttribute(
+    "title",
+    active ? "Tắt camera điều khiển bằng tay" : "Bật camera điều khiển bằng tay"
+  );
+  setIcon(btnCamera.querySelector(".btn-icon"), active ? "camera-off" : "camera");
+  btnCamera.querySelector(".btn-text").textContent = label;
+}
+
 btnCamera.addEventListener("click", async () => {
   if (cameraActive) {
     handTracker.stop();
@@ -683,34 +713,36 @@ btnCamera.addEventListener("click", async () => {
     if (tabDotCamera) tabDotCamera.hidden = true;
     document.body.classList.remove("is-gesture-active");
     cameraPip.hidden = true;
-    btnCamera.setAttribute("aria-pressed", "false");
-    setIcon(btnCamera.querySelector(".btn-icon"), "camera");
-    btnCamera.querySelector(".btn-text").textContent = "Bật camera";
+    setCameraLabel(false);
     gestureHudFoot.textContent = 'Bấm "Bật camera" ở góc trên để điều khiển bằng tay';
     setActiveGesture("idle");
+    scheduleCameraCompact(2000);
     showToast("Đã tắt camera");
     return;
   }
 
   btnCamera.disabled = true;
+  if (cameraCompactTimer !== null) {
+    clearTimeout(cameraCompactTimer);
+    cameraCompactTimer = null;
+  }
+  btnCamera.classList.remove("is-compact");
   cameraPip.hidden = false;
   try {
     await handTracker.start();
     cameraActive = true;
     if (tabDotCamera) tabDotCamera.hidden = false;
-    btnCamera.setAttribute("aria-pressed", "true");
-    setIcon(btnCamera.querySelector(".btn-icon"), "camera-off");
-    btnCamera.querySelector(".btn-text").textContent = "Tắt camera";
+    setCameraLabel(true);
     gestureHudFoot.textContent = "Camera đang bật · làm đúng cử chỉ, dòng tương ứng sẽ sáng lên";
+    scheduleCameraCompact(2000);
     showToast("Đã bật điều khiển bằng tay");
   } catch (err) {
     handTracker.stop();
     cameraPip.hidden = true;
     cameraActive = false;
     if (tabDotCamera) tabDotCamera.hidden = true;
-    btnCamera.setAttribute("aria-pressed", "false");
-    setIcon(btnCamera.querySelector(".btn-icon"), "camera");
-    btnCamera.querySelector(".btn-text").textContent = "Bật camera";
+    setCameraLabel(false);
+    scheduleCameraCompact(2000);
     const message =
       err && err.name === "NotAllowedError"
         ? "Bạn chưa cấp quyền camera cho trình duyệt."

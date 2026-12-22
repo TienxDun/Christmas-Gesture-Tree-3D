@@ -1,0 +1,524 @@
+/* Authentic Apple iPhone iOS 26 Liquid Glass Material System
+   Derived directly from Apple Newsroom WWDC25 references:
+   - Colorless neutral translucent glass (background scene tints the glass naturally)
+   - Flat, clean interiors — NO glossy Web 2.0 / Frutiger Aero domes
+   - Crisp 135deg diagonal specular 1px rim (top-left bright + bottom-right bounce, clear opposing corners)
+   - Strict WWDC25 "No Glass on Glass" hierarchy inside floating sheets */
+
+:root {
+  --lg-x: 50%;
+  --lg-y: 50%;
+  --lg-blur: 28px;
+  --lg-blur-modal: 28px;
+  --lg-saturate: 165%;
+  --lg-bright: 0.90;
+
+  /* Neutral smoked Liquid Glass tokens — calm, even contrast over bright sky & dark ground */
+  --lg-sheet-bg: rgba(12, 14, 18, 0.58);
+  --lg-modal-bg: rgba(11, 13, 18, 0.72);
+  --lg-pill-bg: rgba(12, 14, 18, 0.58);
+  --lg-inner-bg: rgba(8, 10, 14, 0.34);
+  --lg-inner-hover: rgba(255, 255, 255, 0.12);
+  --lg-inner-active: rgba(255, 255, 255, 0.16);
+  --lg-row-bg: rgba(8, 10, 14, 0.28);
+  --lg-row-hover: rgba(255, 255, 255, 0.10);
+  --lg-border-flat: rgba(255, 255, 255, 0.13);
+  --lg-border-active: rgba(255, 255, 255, 0.38);
+  --lg-rim-gradient: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.62) 0%,
+    rgba(255, 255, 255, 0.18) 22%,
+    rgba(255, 255, 255, 0.04) 48%,
+    rgba(255, 255, 255, 0.04) 56%,
+    rgba(255, 255, 255, 0.14) 80%,
+    rgba(255, 255, 255, 0.40) 100%
+  );
+  --lg-rim-primary: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.72) 0%,
+    rgba(255, 255, 255, 0.22) 24%,
+    rgba(255, 255, 255, 0.06) 50%,
+    rgba(255, 255, 255, 0.18) 78%,
+    rgba(255, 255, 255, 0.44) 100%
+  );
+  --lg-shadow-sheet: 0 22px 56px rgba(0, 0, 0, 0.42), 0 2px 10px rgba(0, 0, 0, 0.22);
+  --lg-shadow-pill: 0 8px 24px rgba(0, 0, 0, 0.28);
+  --lg-text-shadow: 0 1px 3px rgba(0, 0, 0, 0.48);
+}
+
+.lg-svg-defs {
+  position: fixed;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+/* =========================================================
+   PRIMARY FLOATING LIQUID GLASS SURFACES
+   Neutral colorless interior + 135deg optical specular rim
+   ========================================================= */
+.control-drawer,
+.album-modal,
+.photo-controls,
+.toast,
+.gesture-pill {
+  background: var(--lg-sheet-bg);
+  background-image: none;
+  backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-saturate)) brightness(var(--lg-bright));
+  -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-saturate)) brightness(var(--lg-bright));
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow:
+    var(--lg-shadow-sheet),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.08);
+}
+
+.control-drawer {
+  border-radius: 26px;
+}
+
+.album-modal {
+  position: relative;
+  border-radius: 26px;
+  background: var(--lg-modal-bg);
+  backdrop-filter: blur(var(--lg-blur-modal)) saturate(var(--lg-saturate)) brightness(1.02);
+  -webkit-backdrop-filter: blur(var(--lg-blur-modal)) saturate(var(--lg-saturate)) brightness(1.02);
+}
+
+/* Keep .camera-pip strictly a transparent flex wrapper; style only .pip-frame and .gesture-pill */
+.pip-frame {
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: var(--lg-shadow-sheet);
+}
+
+.toast,
+.gesture-pill {
+  position: relative;
+}
+
+.photo-controls,
+.toast,
+.gesture-pill {
+  border-radius: 999px;
+  box-shadow:
+    var(--lg-shadow-pill),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.08);
+}
+
+/* Keep light refraction whisper-subtle behind primary floating sheets (Chromium) */
+@supports (backdrop-filter: url(#liquid-glass-refract)) {
+  .control-drawer::before,
+  .photo-controls::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    backdrop-filter: url(#liquid-glass-refract) blur(var(--lg-blur)) saturate(var(--lg-saturate));
+    opacity: 0.16;
+    pointer-events: none;
+    z-index: -1;
+  }
+}
+
+/* Ensure relative positioning for mask-composite rim pseudo-element */
+.hud-top-actions .btn,
+.drawer-tab.is-active,
+.btn-primary,
+.playlist-ctrl-btn.is-primary {
+  position: relative;
+}
+
+/* Top bar floating glass pill (Menu / non-primary) */
+.hud-top-actions .btn:not(.btn-primary) {
+  border-radius: 999px;
+  background: var(--lg-pill-bg);
+  background-image: none;
+  backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-saturate)) brightness(var(--lg-bright));
+  -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-saturate)) brightness(var(--lg-bright));
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.94);
+  text-shadow: var(--lg-text-shadow);
+  box-shadow:
+    var(--lg-shadow-pill),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.08);
+}
+
+.hud-top-actions .btn:not(.btn-primary):hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+/* Authentic 135deg Diagonal Specular Rim via mask-composite */
+.control-drawer::after,
+.album-modal::after,
+.photo-controls::after,
+.hud-top-actions .btn::after,
+.pip-frame::after,
+.gesture-pill::after,
+.toast::after,
+.drawer-tab.is-active::after,
+.btn-primary::after,
+.playlist-ctrl-btn.is-primary::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: var(--lg-rim-gradient);
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.btn-primary::after,
+.playlist-ctrl-btn.is-primary::after {
+  background: var(--lg-rim-primary);
+}
+
+/* Crisp subtle legibility shadow on neutral glass text */
+.control-drawer .drawer-head h2,
+.control-drawer .drawer-section-title,
+.control-drawer .drawer-tab,
+.control-drawer .gesture-hud-copy,
+.control-drawer .playlist-now-title,
+.control-drawer .playlist-item-title,
+.control-drawer .playlist-item-sub,
+.control-drawer .style-chip,
+.control-drawer .nebula-chip,
+.photo-controls .photo-title,
+.photo-controls .photo-date {
+  text-shadow: var(--lg-text-shadow);
+}
+
+.control-drawer .drawer-section-title {
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.control-drawer .gesture-hud-copy span,
+.control-drawer .playlist-item-sub,
+.control-drawer .playlist-now-sub {
+  color: rgba(255, 255, 255, 0.78);
+}
+
+/* Subtle pointer light reflection ONLY inside large surfaces (never a fake dome) */
+.control-drawer .drawer-body {
+  position: relative;
+}
+
+/* =========================================================
+   SEGMENTED CONTROL (iOS 26 Camera VIDEO | PHOTO style)
+   ========================================================= */
+.drawer-tabs {
+  border-radius: 999px;
+  padding: 3px;
+  background: rgba(8, 10, 14, 0.36);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.28);
+}
+
+.drawer-tab {
+  border-radius: 999px;
+  height: 32px;
+  background: transparent;
+  border: 0;
+  color: rgba(255, 255, 255, 0.82);
+  box-shadow: none;
+  transition: color 0.18s ease, background-color 0.18s ease;
+}
+
+.drawer-tab:hover:not(.is-active) {
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.drawer-tab.is-active {
+  background: var(--lg-inner-active);
+  background-image: none;
+  color: #ffffff;
+  font-weight: 600;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.24);
+}
+
+/* =========================================================
+   WWDC25 "NO GLASS ON GLASS" — FLAT, CLEAN INNER CONTROLS
+   ========================================================= */
+.btn,
+.style-chip,
+.nebula-chip,
+.drawer-close,
+.playlist-ctrl-btn,
+.photo-nav-btn,
+.wish-chip,
+.album-date-picker-btn,
+.album-btn {
+  background: var(--lg-inner-bg);
+  background-image: none;
+  border: 1px solid var(--lg-border-flat);
+  color: rgba(255, 255, 255, 0.9);
+  box-shadow: none;
+  transition:
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    color 0.18s ease,
+    transform 0.14s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.btn-menu {
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border-radius: 50%;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#btn-camera {
+  height: 38px;
+  min-width: 38px;
+  padding: 0 14px;
+  gap: 7px;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    padding 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+    gap 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease,
+    transform 0.14s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+#btn-camera .btn-text {
+  display: inline-block;
+  max-width: 110px;
+  opacity: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  transition:
+    max-width 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.22s ease;
+}
+
+#btn-camera.is-compact {
+  gap: 0;
+  padding: 0 10px;
+}
+
+#btn-camera.is-compact .btn-text {
+  max-width: 0;
+  opacity: 0;
+}
+
+#btn-camera.is-compact:hover,
+#btn-camera.is-compact:focus-visible {
+  gap: 7px;
+  padding: 0 14px;
+}
+
+#btn-camera.is-compact:hover .btn-text,
+#btn-camera.is-compact:focus-visible .btn-text {
+  max-width: 110px;
+  opacity: 1;
+}
+
+.style-chip,
+.nebula-chip,
+.btn,
+.album-btn,
+.wish-chip,
+.playlist-ctrl-btn {
+  border-radius: 999px;
+}
+
+.btn:hover,
+.style-chip:hover,
+.nebula-chip:hover,
+.drawer-close:hover,
+.playlist-ctrl-btn:hover,
+.photo-nav-btn:hover,
+.wish-chip:hover,
+.album-date-picker-btn:hover,
+.album-btn:hover {
+  background: var(--lg-inner-hover);
+  border-color: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+}
+
+.btn:active,
+.style-chip:active,
+.nebula-chip:active,
+.playlist-ctrl-btn:active,
+.photo-nav-btn:active,
+.wish-chip:active,
+.album-btn:active {
+  transform: scale(0.97);
+}
+
+/* Active chip/toggle mirrors iOS 26 selected pill: crisp neutral lift, no heavy gloss */
+.style-chip.is-active,
+.nebula-chip.is-active,
+.btn[aria-pressed="true"]:not(.btn-primary):not(#btn-quality):not(#btn-sfx) {
+  background: var(--lg-inner-active);
+  background-image: none;
+  border-color: var(--lg-border-active);
+  color: var(--accent-strong);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
+}
+
+/* Primary Tinted Liquid Glass CTAs (flat translucent accent — zero Web 2.0 white dome) */
+.btn-primary,
+.hud-top-actions .btn.btn-primary,
+.drawer-hero-btn,
+.playlist-ctrl-btn.is-primary {
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 80%, transparent);
+  background-image: none;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: var(--accent-text);
+  font-weight: 600;
+  text-shadow: none;
+  backdrop-filter: blur(14px) saturate(160%);
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.24);
+}
+
+.btn-primary:hover,
+.hud-top-actions .btn.btn-primary:hover,
+.drawer-hero-btn:hover,
+.playlist-ctrl-btn.is-primary:hover {
+  background: color-mix(in srgb, var(--accent-strong) 88%, transparent);
+  border-color: rgba(255, 255, 255, 0.28);
+  color: var(--accent-text);
+}
+
+/* Pressed camera toggle shifts to clear neutral Liquid Glass with accent text */
+.hud-top-actions .btn.btn-primary[aria-pressed="true"],
+.btn-primary[aria-pressed="true"] {
+  background: var(--lg-pill-bg);
+  background-image: none;
+  backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-saturate));
+  -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-saturate));
+  border-color: var(--border-strong);
+  color: var(--accent-strong);
+  text-shadow: var(--lg-text-shadow);
+  box-shadow: var(--lg-shadow-pill);
+}
+
+/* Elevated subtle surface inside drawer/modal (music card & dropzone) */
+.playlist-player,
+.album-dropzone {
+  border-radius: 18px;
+  background: rgba(8, 10, 14, 0.28);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  box-shadow: none;
+}
+
+/* Quiet airy list rows (Gestures, Playlist, Album) */
+.gesture-hud-foot.is-banner {
+  border-radius: 12px;
+  background: rgba(8, 10, 14, 0.28);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  color: rgba(255, 255, 255, 0.86);
+  box-shadow: none;
+}
+
+.gesture-hud-item,
+.playlist-item-btn,
+.album-item {
+  border-radius: 14px;
+  background: var(--lg-row-bg);
+  background-image: none;
+  border: 1px solid rgba(255, 255, 255, 0.075);
+  box-shadow: none;
+  transition: background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.gesture-hud-item:hover,
+.playlist-item-btn:hover,
+.album-item:hover {
+  background: var(--lg-row-hover);
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+.gesture-hud-item.is-active,
+.playlist-item.is-active .playlist-item-btn,
+.album-item.is-active {
+  background: var(--lg-inner-active);
+  border-color: var(--lg-border-active);
+  box-shadow: none;
+}
+
+.playlist-item-remove {
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  background-image: none;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: none;
+}
+
+.playlist-item-remove:hover {
+  background: rgba(239, 68, 68, 0.22);
+  border-color: rgba(248, 113, 113, 0.45);
+  color: #fecaca;
+}
+
+/* Clean flat recessed inputs */
+.playlist-yt-input,
+.album-field input[type="text"],
+.album-field textarea {
+  background: rgba(0, 0, 0, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.22);
+}
+
+.playlist-yt-input:focus,
+.album-field input[type="text"]:focus,
+.album-field textarea:focus {
+  background: rgba(0, 0, 0, 0.3);
+  border-color: rgba(255, 255, 255, 0.36);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.1);
+}
+
+/* Subtle modal backdrop veil */
+.album-modal-backdrop {
+  background: rgba(4, 6, 10, 0.48);
+  backdrop-filter: blur(10px) saturate(140%);
+  -webkit-backdrop-filter: blur(10px) saturate(140%);
+}
+
+/* Hairline iOS scrollbar */
+.drawer-body::-webkit-scrollbar {
+  width: 3px;
+}
+
+.drawer-body::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.24);
+  border-radius: 999px;
+}
+
+.drawer-body::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.4);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn,
+  .style-chip,
+  .nebula-chip,
+  .drawer-tab,
+  .playlist-ctrl-btn,
+  .playlist-item-btn,
+  .gesture-hud-item,
+  .photo-nav-btn,
+  .wish-chip,
+  .album-btn,
+  .album-item {
+    transition: none;
+  }
+}

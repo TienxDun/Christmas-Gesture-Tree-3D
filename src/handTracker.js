@@ -597,12 +597,23 @@ export class HandTracker {
         this.lastModeGesture = "fist";
         this.onClosedFist();
       }
-      this.onRotate(0, steer.targetTilt, false);
-      this.onStatus(
-        this.fistStreak >= HOLD_FRAMES_REQUIRED ? "✊ Đã gom về cây thông & đóng ảnh" : "✊ Giữ yên nắm tay…",
-        "fist",
-        holdProgress
-      );
+      const isSteering = steer.direction !== "center";
+      this.onRotate(steer.vx, steer.targetTilt, isSteering);
+      if (this.fistStreak >= HOLD_FRAMES_REQUIRED && isSteering) {
+        const fistDirLabel = {
+          left: "✊ Đang xoay trái",
+          right: "✊ Đang xoay phải",
+          up: "✊ Đang ngước lên",
+          down: "✊ Đang cúi xuống",
+        }[steer.direction];
+        this.onStatus(fistDirLabel, "rotate", 0);
+      } else {
+        this.onStatus(
+          this.fistStreak >= HOLD_FRAMES_REQUIRED ? "✊ Đã gom về cây thông & đóng ảnh" : "✊ Giữ yên nắm tay…",
+          "fist",
+          holdProgress
+        );
+      }
     } else if (actionHoldCandidate) {
       this.palmOpenStreak = Math.max(0, this.palmOpenStreak - 1);
       this.fistStreak = Math.max(0, this.fistStreak - 1);

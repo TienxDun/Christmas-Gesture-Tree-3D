@@ -3,6 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0d223d" />
+  <link rel="icon" type="image/svg+xml" href="./src/assets/favicon.svg" />
+  <link rel="apple-touch-icon" href="./src/assets/favicon.svg" />
   <title>Cây Thông Ký Ức — Demo 4 Phong Cách 3D & Điều Khiển Tay</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -11,6 +14,7 @@
     rel="stylesheet"
   />
   <link rel="stylesheet" href="./src/styles/main.css?v=yt1" />
+  <link rel="stylesheet" href="./src/styles/liquidGlass.css?v=lg8" />
   <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
 
   <script type="importmap">
@@ -34,7 +38,14 @@
     </div>
 
     <div class="actions" role="toolbar" aria-label="Điều khiển nhanh">
-      <button type="button" class="btn btn-primary" id="btn-camera" aria-pressed="false">
+      <button
+        type="button"
+        class="btn btn-primary"
+        id="btn-camera"
+        aria-pressed="false"
+        aria-label="Bật camera"
+        title="Bật camera điều khiển bằng tay"
+      >
         <span class="btn-icon" aria-hidden="true"><i data-lucide="camera" class="ui-icon"></i></span>
         <span class="btn-text">Bật camera</span>
       </button>
@@ -45,10 +56,10 @@
         id="btn-menu"
         aria-expanded="false"
         aria-controls="control-drawer"
+        aria-label="Mở bảng điều khiển"
         title="Mở / ẩn bảng điều khiển (phím M)"
       >
         <span class="btn-icon" aria-hidden="true"><i data-lucide="menu" class="ui-icon"></i></span>
-        <span class="btn-text">Menu</span>
       </button>
     </div>
   </header>
@@ -368,9 +379,18 @@
     </div>
   </div>
 
+  <svg class="lg-svg-defs" width="0" height="0" aria-hidden="true" focusable="false">
+    <defs>
+      <filter id="liquid-glass-refract" x="-8%" y="-8%" width="116%" height="116%" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency="0.008 0.01" numOctaves="2" seed="7" result="lgNoise" />
+        <feGaussianBlur in="lgNoise" stdDeviation="3" result="lgSoftMap" />
+        <feDisplacementMap in="SourceGraphic" in2="lgSoftMap" scale="10" xChannelSelector="R" yChannelSelector="G" />
+      </filter>
+    </defs>
+  </svg>
   <div id="yt-audio-host" class="yt-audio-host" aria-hidden="true"></div>
   <div class="toast-region" id="toast-region" aria-live="polite"></div>
 
-  <script type="module" src="./src/main.js?v=yt1"></script>
+  <script type="module" src="./src/main.js?v=lg4"></script>
 </body>
 </html>
