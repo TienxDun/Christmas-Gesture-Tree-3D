@@ -1,4 +1,4 @@
-import { TreeScene } from "./treeScene.js?v=ready1";
+import { TreeScene } from "./treeScene.js?v=focus7";
 import { AudioEngine } from "./audioEngine.js?v=yt1";
 import { DEFAULT_MEMORIES, loadImageFile } from "./photoGenerator.js?v=album1";
 import {
@@ -513,11 +513,13 @@ const treeScene = new TreeScene(container, {
     if (!info) {
       photoOpenedByGesture = false;
       photoControls.hidden = true;
+      treeScene.setFocusControlsVisible(false);
       if (hasMounted) audioEngine.playChime("close");
       return;
     }
     // Hide bottom photo bar when opened via hand pinch to keep gesture mode clean & avoid PIP overlap
     photoControls.hidden = photoOpenedByGesture;
+    treeScene.setFocusControlsVisible(!photoOpenedByGesture);
     photoTitle.textContent = info.memory.title;
     photoDate.textContent = `${info.memory.date || ""} (${info.index + 1}/${info.total})`.trim();
     if (hasMounted) audioEngine.playChime("open");

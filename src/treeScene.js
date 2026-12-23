@@ -296,6 +296,8 @@ export class TreeScene {
     this._lastAppliedViewOffsetX = 0;
 
     this.focusedIndex = null;
+    this.focusControlsVisible = false;
+    this._focusFraming = { scale: 1.48, yShift: -0.04 };
     this.isCardFlipped = false;
     this.cardFlipAngle = 0;
     this.hoveredIndex = null;
@@ -350,6 +352,7 @@ export class TreeScene {
     this.softCircleTex = createSoftCircleTexture();
 
     this._initRenderer();
+    this._refreshFocusFraming();
     this._initLights();
     if (this.qualityProfile.pmrem) {
       this._ensureEnvironment();
@@ -373,6 +376,47 @@ export class TreeScene {
     this.setNebulaLayout(this.nebulaLayoutId, true);
     this._bindEvents();
     this._rafId = requestAnimationFrame(() => this._animate());
+  }
+
+  _refreshFocusFraming() {
+    const fovRad = THREE.MathUtils.degToRad(this.camera.fov * 0.5);
+    const focusDistance = 4.45;
+    const viewH = 2 * focusDistance * Math.tan(fovRad);
+    const viewW = viewH * this.camera.aspect;
+    const vw = window.innerWidth || 1;
+    const vh = window.innerHeight || 1;
+    const coarse = window.matchMedia?.("(pointer: coarse)").matches;
+    const compact = Math.min(vw, vh) <= 520;
+    if (!coarse && !compact) {
+      this._focusFraming.scale = this.camera.aspect < 0.75 ? 1.24 : 1.48;
+      this._focusFraming.yShift = -0.04;
+      return;
+    }
+    const cardW = 1.24;
+    const visualH = 0.802 + 0.74;
+    const visualCenterOffset = (0.802 - 0.74) / 2;
+    const rootStyles = getComputedStyle(document.documentElement);
+    const safeTop = parseFloat(rootStyles.getPropertyValue("--safe-top")) || 0;
+    const safeBottom = parseFloat(rootStyles.getPropertyValue("--safe-bottom")) || 0;
+    const edgePad = Math.max(8, vh * 0.015);
+    const topPad = edgePad + safeTop;
+    const bottomPad = this.focusControlsVisible
+      ? Math.max(70, vh * 0.115) + safeBottom
+      : Math.max(edgePad, safeBottom);
+    const sidePad = Math.max(16, vw * 0.05);
+    const availH = Math.max(80, vh - topPad - bottomPad);
+    const availW = Math.max(80, vw - sidePad * 2);
+    const scaleH = ((availH / vh) * viewH) / visualH;
+    const scaleW = ((availW / vw) * viewW) / cardW;
+    this._focusFraming.scale = Math.min(scaleH, scaleW);
+    const shiftPx = (bottomPad - topPad) / 2;
+    this._focusFraming.yShift =
+      (shiftPx / vh) * viewH - visualCenterOffset * this._focusFraming.scale - 0.02;
+  }
+
+  setFocusControlsVisible(visible) {
+    this.focusControlsVisible = Boolean(visible);
+    this._refreshFocusFraming();
   }
 
   _getTargetPixelRatio() {
@@ -1519,6 +1563,7 @@ export class TreeScene {
       this._lastAppliedViewOffsetX = this.viewOffsetX;
       const framing = this._getDefaultCameraFraming(w, h);
       this.camera.position.y = framing.camY;
+      this._refreshFocusFraming();
       this.renderer.setSize(w, h);
       if (this.composer && this.bloomPass) {
         this.composer.setSize(w, h);
@@ -1824,7 +1869,7 @@ export class TreeScene {
     this.focusScene.updateMatrixWorld(true);
 
     // Focused photo lives in focusScene (world space) so target directly in front of camera
-    this._tmpFocalLocal.set(0, this.camera.position.y - 0.04, this.cameraDistance - 4.45);
+    this._tmpFocalLocal.set(0, this.camera.position.y + this._focusFraming.yShift, this.cameraDistance - 4.45);
     this._tmpQuat.copy(this.camera.quaternion);
 
     let bestZ = -Infinity;
@@ -1839,7 +1884,7 @@ export class TreeScene {
     this.frontmostIndex = bestIdx;
 
     const lerpRate = Math.min(1, dt * 6.5);
-    const focusedScale = this.camera.aspect < 0.75 ? 1.24 : 1.48;
+    const focusedScale = this._focusFraming.scale;
     const targetFlip = this.isCardFlipped ? Math.PI : 0;
     this.cardFlipAngle = THREE.MathUtils.lerp(this.cardFlipAngle, targetFlip, Math.min(1, dt * 8.5));
 
@@ -1850,9 +1895,7 @@ export class TreeScene {
 
       if (isFocused) {
         item.group.position.lerp(this._tmpFocalLocal, lerpRate);
-        const tiltY = THREE.MathUtils.clamp(this.pointerNDC.x * 0.14, -0.16, 0.16);
-        const tiltX = THREE.MathUtils.clamp(-this.pointerNDC.y * 0.1, -0.12, 0.12);
-        this._tmpEuler.set(tiltX, tiltY + this.cardFlipAngle, 0);
+        this._tmpEuler.set(0, this.cardFlipAngle, 0);
         this._tmpParallaxQuat.setFromEuler(this._tmpEuler);
         this._tmpTargetQuat.copy(this._tmpQuat).multiply(this._tmpParallaxQuat);
         item.group.quaternion.slerp(this._tmpTargetQuat, lerpRate);
