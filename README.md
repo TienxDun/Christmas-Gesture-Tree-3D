@@ -45,6 +45,8 @@ npx serve -l 4173 .
 
 Sau đó mở trình duyệt tại `http://localhost:4173`. *(Toàn bộ ảnh và nhạc người dùng thêm đều chỉ xử lý & lưu cục bộ trong trình duyệt.)*
 
+**Photobooth (`photobooth.html`)**: trang chụp ảnh riêng với 3 bố cục (Thanh dài, Lưới 2×2, Ảnh đơn), 4 tông màu, 12 bộ lọc, chọn chụp **4, 6, 8 hoặc 10 kiểu mỗi lượt** rồi tự xếp ảnh vào từng ô khung theo thứ tự mong muốn (chạm ô khung → chạm ảnh trong kho; ảnh đã nằm trong khung sẽ đổi chỗ), đếm ngược 3-2-1, tải ảnh thay thế khi không có camera và xuất PNG / chia sẻ ngay trên máy — mở tại `http://localhost:4173/photobooth.html`.
+
 ## Điều khiển
 
 ### Cử chỉ tay (bấm **Bật camera** ở góc trên phải)
@@ -84,6 +86,7 @@ node --test tests/*.test.js
 ```text
 Christmas/
 ├── index.html
+├── photobooth.html
 ├── src/
 │   ├── main.js             # Kết nối UI, scene, camera tay, album & âm thanh
 │   ├── treeScene.js        # Cảnh 3D Three.js, bloom, focusScene, view offset
@@ -103,13 +106,23 @@ Christmas/
 │   ├── liquidGlass.js      # Ánh sáng phản chiếu Liquid Glass theo con trỏ chuột
 │   ├── assets/
 │   │   └── favicon.svg     # Favicon Liquid Glass Tree
+│   ├── photobooth/
+│   │   ├── app.js          # Trạng thái máy Photobooth, chụp/tải ảnh, xuất PNG
+│   │   ├── crop.js         # Tự động cắt viền đen (pillar/letterbox) của camera
+│   │   ├── presets.js      # Bố cục, tông màu, bộ lọc (thuần, có test)
+│   │   ├── slots.js        # Kho ảnh phiên chụp & xếp ảnh vào ô khung (thuần, có test)
+│   │   └── render.js       # Vẽ khung photostrip/canvas, chữ, hiệu ứng
 │   └── styles/
 │       ├── main.css        # Hệ thống giao diện responsive 4 theme
-│       └── liquidGlass.css # Lớp vật liệu Apple Liquid Glass cho toàn bộ UI
+│       ├── liquidGlass.css # Lớp vật liệu Apple Liquid Glass cho toàn bộ UI
+│       └── photobooth.css  # Giao diện riêng cho trang Photobooth
 └── tests/
     ├── audioEngine.test.js
     ├── gestureMath.test.js
     ├── memoryStore.test.js
     ├── musicPlaylist.test.js
-    └── nebulaLayouts.test.js
+    ├── nebulaLayouts.test.js
+    ├── photoboothCrop.test.js
+    ├── photoboothPresets.test.js
+    └── photoboothSlots.test.js
 ```

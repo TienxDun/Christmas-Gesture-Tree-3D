@@ -31,7 +31,7 @@ jobs:
 
       - name: Check required entry files
         run: |
-          for file in index.html src/main.js src/styles/main.css; do
+          for file in index.html photobooth.html src/main.js src/styles/main.css src/photobooth/app.js; do
             if [ ! -f "$file" ]; then
               echo "Missing required file: $file"
               exit 1
@@ -40,7 +40,7 @@ jobs:
 
       - name: Syntax check JavaScript modules
         run: |
-          for f in src/*.js tests/*.js; do
+          for f in src/*.js src/photobooth/*.js tests/*.js; do
             node --check "$f"
           done
 
@@ -52,7 +52,7 @@ jobs:
         run: |
           rm -rf _site
           mkdir -p _site
-          cp index.html _site/
+          cp index.html photobooth.html _site/
           cp -r src _site/
           touch _site/.nojekyll
 
