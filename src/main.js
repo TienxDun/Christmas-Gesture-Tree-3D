@@ -8,7 +8,22 @@ import {
   saveAlbumState,
   clearSavedAlbum,
 } from "./memoryStore.js?v=album1";
-import { AlbumModal } from "./albumModal.js?v=dp1";
+import { AlbumModal } from "./albumModal.js?v=share3";
+import {
+  decodeSharePayload,
+  parseShareTokenFromHash,
+  parseShareCodeFromHash,
+  buildShortShareLink,
+} from "./shareCodec.js?v=share5";
+import {
+  uploadShareAlbum,
+  createShareAlbum,
+  fetchShareAlbum,
+  loadSharedImage,
+  memoryFromSharePayload,
+} from "./photoShare.js?v=share5";
+import { ShareDialog } from "./shareDialog.js?v=share5";
+import { SHARE_UPLOAD_ENDPOINT } from "./shareConfig.js?v=share5";
 import { refreshIcons, setIcon } from "./icons.js?v=lucide1";
 import { initLiquidGlass } from "./liquidGlass.js?v=lg1";
 import { initOrientationGuard } from "./orientationGuard.js?v=orient1";
@@ -29,6 +44,10 @@ import {
 import { THEME_ORDER, THEMES } from "./themes.js?v=perf1";
 import { NEBULA_LAYOUTS } from "./nebulaLayouts.js?v=heart2";
 
+// Safari iOS bỏ qua user-scalable=no trong viewport nên phải chặn pinch-zoom bằng gesture events
+document.addEventListener("gesturestart", (e) => e.preventDefault());
+document.addEventListener("gesturechange", (e) => e.preventDefault());
+
 const container = document.getElementById("canvas-container");
 const styleLabel = document.getElementById("active-style-label");
 const styleButtons = Array.from(document.querySelectorAll(".style-chip"));
@@ -47,6 +66,11 @@ const tabDotCamera = document.getElementById("tab-dot-camera");
 
 const btnAlbum = document.getElementById("btn-album");
 const albumModalEl = document.getElementById("album-modal");
+const shareModalEl = document.getElementById("share-modal");
+const shareBannerEl = document.getElementById("share-banner");
+const shareBannerTextEl = document.getElementById("share-banner-text");
+const btnShareExit = document.getElementById("btn-share-exit");
+const btnShareTree = document.getElementById("btn-share-tree");
 const btnMode = document.getElementById("btn-mode");
 const btnCarousel = document.getElementById("btn-carousel");
 const btnMusic = document.getElementById("btn-music");
@@ -85,7 +109,6 @@ const videoEl = document.getElementById("webcam");
 const handOverlay = document.getElementById("hand-overlay");
 const gesturePill = document.getElementById("gesture-pill");
 const gestureHudItems = Array.from(document.querySelectorAll(".gesture-hud-item"));
-const gestureHudFoot = document.getElementById("gesture-hud-foot");
 const toastRegion = document.getElementById("toast-region");
 const orientationGuardEl = document.getElementById("orientation-guard");
 
@@ -424,8 +447,33 @@ function toggleCarouselState() {
 
 let allMemories = DEFAULT_MEMORIES.map((m) => ({ ...m, isUser: false }));
 let hideDefaults = false;
+const legacySharePayload = decodeSharePayload(parseShareTokenFromHash(window.location.hash));
+const shareCodeFromHash = legacySharePayload ? null : parseShareCodeFromHash(window.location.hash);
+let shareMode = legacySharePayload || (shareCodeFromHash ? [] : null);
+
+function enterShareMode(photoCount = 1) {
+  document.body.classList.add("is-share-mode");
+  document.body.classList.toggle("is-share-multi", photoCount > 1);
+  if (shareBannerEl) shareBannerEl.hidden = false;
+  if (shareBannerTextEl) {
+    shareBannerTextEl.textContent =
+      photoCount > 1 ? `Cây thông được chia sẻ · ${photoCount} ảnh` : "Cây thông được chia sẻ";
+  }
+  refreshIcons();
+}
+
+function clearShareMode(message) {
+  shareMode = null;
+  document.body.classList.remove("is-share-mode", "is-share-multi");
+  if (shareBannerEl) shareBannerEl.hidden = true;
+  if (window.location.hash) {
+    window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}`);
+  }
+  if (message) showToast(message);
+}
 
 async function persistAlbum() {
+  if (shareMode) return;
   const ok = await saveAlbumState({ memories: allMemories, hideDefaults });
   if (typeof albumModal !== "undefined") {
     albumModal.setSaveStatus(ok ? "✓ Đã tự động lưu" : "Không lưu được vào trình duyệt");
@@ -521,7 +569,8 @@ const treeScene = new TreeScene(container, {
     photoControls.hidden = photoOpenedByGesture;
     treeScene.setFocusControlsVisible(!photoOpenedByGesture);
     photoTitle.textContent = info.memory.title;
-    photoDate.textContent = `${info.memory.date || ""} (${info.index + 1}/${info.total})`.trim();
+    const dateText = info.memory.date || "";
+    photoDate.textContent = info.total > 1 ? `${dateText} (${info.index + 1}/${info.total})`.trim() : dateText;
     if (hasMounted) audioEngine.playChime("open");
   },
 });
@@ -911,7 +960,6 @@ btnCamera.addEventListener("click", async () => {
     document.body.classList.remove("is-gesture-active");
     cameraPip.hidden = true;
     setCameraLabel(false);
-    gestureHudFoot.textContent = 'Bấm "Bật camera" ở góc trên để điều khiển bằng tay';
     setActiveGesture("idle");
     scheduleCameraCompact(2000);
     showToast("Đã tắt camera");
@@ -937,7 +985,6 @@ btnCamera.addEventListener("click", async () => {
     cameraActive = true;
     if (tabDotCamera) tabDotCamera.hidden = false;
     setCameraLabel(true);
-    gestureHudFoot.textContent = "Camera đang bật · làm đúng cử chỉ, dòng tương ứng sẽ sáng lên";
     scheduleCameraCompact(2000);
     showToast("Đã bật điều khiển bằng tay");
   } catch (err) {
@@ -958,6 +1005,17 @@ btnCamera.addEventListener("click", async () => {
     btnCamera.disabled = false;
   }
 });
+
+const shareDialog = new ShareDialog({
+  modalEl: shareModalEl,
+  onNotify: (message) => showToast(message),
+});
+
+if (btnShareExit) {
+  btnShareExit.addEventListener("click", () => {
+    window.location.href = `${window.location.origin}${window.location.pathname}`;
+  });
+}
 
 const albumModal = new AlbumModal({
   modalEl: albumModalEl,
@@ -1061,8 +1119,80 @@ const albumModal = new AlbumModal({
   },
 });
 
+let sharingTree = false;
+
+function setShareButtonState({ busy, done = 0, total = 0 }) {
+  if (!btnShareTree) return;
+  const labelEl = btnShareTree.querySelector(".share-fab-text") || btnShareTree;
+  btnShareTree.disabled = busy;
+  btnShareTree.classList.toggle("is-busy", busy);
+  btnShareTree.setAttribute("aria-busy", String(busy));
+  labelEl.textContent = busy ? (total > 1 ? `Đang tạo link… ${done}/${total}` : "Đang tạo link…") : "Chia sẻ";
+}
+
+async function handleShareTree() {
+  if (sharingTree || shareMode) return;
+  const photos = allMemories.filter((m) => m && m.isUser && typeof m.imageDataUrl === "string" && m.imageDataUrl);
+  if (photos.length === 0) {
+    showToast("Chưa có ảnh của bạn để chia sẻ — thêm ảnh vào album trước nhé.");
+    albumModal.open();
+    return;
+  }
+  sharingTree = true;
+  setShareButtonState({ busy: true, done: 0, total: photos.length });
+  try {
+    const uploaded = await uploadShareAlbum(
+      photos.map((m) => ({
+        imageDataUrl: m.imageDataUrl,
+        title: m.title || "",
+        date: m.date || "",
+        wish: m.wish || "",
+      })),
+      {
+        endpoint: SHARE_UPLOAD_ENDPOINT,
+        onProgress: (done, total) => setShareButtonState({ busy: true, done, total }),
+      }
+    );
+    const code = await createShareAlbum(uploaded, { endpoint: SHARE_UPLOAD_ENDPOINT });
+    const link = buildShortShareLink(`${window.location.origin}${window.location.pathname}`, code);
+    shareDialog.open(link);
+  } catch (err) {
+    showToast(err?.message || "Không tạo được link chia sẻ, bạn thử lại nhé.");
+  } finally {
+    sharingTree = false;
+    setShareButtonState({ busy: false });
+  }
+}
+
+if (btnShareTree) {
+  if (SHARE_UPLOAD_ENDPOINT) {
+    btnShareTree.hidden = false;
+    btnShareTree.addEventListener("click", handleShareTree);
+  } else {
+    btnShareTree.hidden = true;
+  }
+}
+
 // Hydrate previously saved album from IndexedDB (static scene stays usable while it loads)
 const albumHydrationPromise = (async () => {
+  if (shareMode) {
+    try {
+      const items = legacySharePayload || (await fetchShareAlbum(shareCodeFromHash, { endpoint: SHARE_UPLOAD_ENDPOINT }));
+      const sharedMemories = await Promise.all(
+        items.map(async (item, index) => {
+          const img = await loadSharedImage(item.imageUrl);
+          return memoryFromSharePayload(item, img, index);
+        })
+      );
+      allMemories = sharedMemories;
+      hideDefaults = false;
+      enterShareMode(sharedMemories.length);
+      applyMemoriesToScene();
+      return;
+    } catch (err) {
+      clearShareMode(err?.message || "Không mở được ảnh chia sẻ — đang hiện cây thông của bạn nhé.");
+    }
+  }
   const saved = await loadSavedAlbum();
   if (!saved || saved.memories.length === 0) return;
   const hydrated = await Promise.all(
@@ -1088,6 +1218,7 @@ const albumHydrationPromise = (async () => {
 
 // Open Album & Wish manager modal
 btnAlbum.addEventListener("click", () => {
+  if (shareMode) return;
   albumModal.open(treeScene.getFocusedMemoryId());
 });
 
@@ -1099,6 +1230,7 @@ btnFlipPhoto.addEventListener("click", () => {
   audioEngine.playChime("open");
 });
 btnEditPhoto.addEventListener("click", () => {
+  if (shareMode) return;
   const focusedId = treeScene.getFocusedMemoryId();
   albumModal.open(focusedId);
 });
@@ -1111,7 +1243,9 @@ window.addEventListener("keydown", (e) => {
   const isTyping = tag === "INPUT" || tag === "TEXTAREA";
 
   if (e.key === "Escape") {
-    if (albumModal.isOpen()) {
+    if (shareDialog.isOpen()) {
+      shareDialog.close();
+    } else if (albumModal.isOpen()) {
       albumModal.close();
     } else if (treeScene.focusedIndex !== null) {
       treeScene.closeFocusedPhoto();
@@ -1121,7 +1255,7 @@ window.addEventListener("keydown", (e) => {
     return;
   }
 
-  if (isTyping || albumModal.isOpen()) return;
+  if (isTyping || albumModal.isOpen() || shareDialog.isOpen()) return;
 
   if (e.key === "m" || e.key === "M") {
     toggleMenu();

@@ -10,6 +10,7 @@ import {
   autoFillSlots,
   resizeSlots,
   placePhoto,
+  swapSlots,
   slotNumberForPhoto,
 } from "../src/photobooth/slots.js";
 
@@ -61,12 +62,22 @@ test("resizeSlots keeps existing assignments and fills new slots from the pool",
   assert.deepEqual(duplicatePool, [A, B, A, B]);
 });
 
-test("placePhoto swaps when the photo is already framed elsewhere", () => {
+test("placePhoto overwrites the target slot without swapping an already-framed photo", () => {
   const start = [A, B, C, D];
   const res = placePhoto(start, 0, C);
-  assert.deepEqual(res.slots, [C, B, A, D]);
+  assert.deepEqual(res.slots, [C, B, C, D]);
   assert.equal(res.nextSlot, 1);
   assert.deepEqual(start, [A, B, C, D], "original slots untouched");
+});
+
+test("swapSlots exchanges two slots and ignores invalid indexes", () => {
+  const start = [A, B, null, D];
+  assert.deepEqual(swapSlots(start, 0, 2), [null, B, A, D]);
+  assert.deepEqual(swapSlots(start, 0, 3), [D, B, null, A]);
+  assert.deepEqual(swapSlots(start, 1, 1), start);
+  assert.deepEqual(swapSlots(start, 0, 9), start);
+  assert.deepEqual(swapSlots(start, -1, 2), start);
+  assert.deepEqual(start, [A, B, null, D], "original slots untouched");
 });
 
 test("placePhoto fills with an unused photo and advances the selected slot", () => {

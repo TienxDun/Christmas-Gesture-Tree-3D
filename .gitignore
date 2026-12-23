@@ -11,3 +11,6 @@ desktop.ini
 # Logs & dependencies
 *.log
 node_modules/
+
+# Local marketing drafts & media
+marketing/

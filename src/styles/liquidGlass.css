@@ -60,8 +60,11 @@
    ========================================================= */
 .control-drawer,
 .album-modal,
+.share-dialog,
 .orientation-card,
 .photo-controls,
+.share-banner-pill,
+.share-fab,
 .toast,
 .gesture-pill {
   background: var(--lg-sheet-bg);
@@ -79,6 +82,7 @@
 }
 
 .album-modal,
+.share-dialog,
 .orientation-card {
   position: relative;
   border-radius: 26px;
@@ -95,11 +99,19 @@
 }
 
 .toast,
-.gesture-pill {
+.gesture-pill,
+.share-banner-pill {
   position: relative;
 }
 
+.share-banner,
+.share-fab {
+  position: fixed;
+}
+
 .photo-controls,
+.share-banner-pill,
+.share-fab,
 .toast,
 .gesture-pill {
   border-radius: 999px;
@@ -153,8 +165,11 @@
 /* Authentic 135deg Diagonal Specular Rim via mask-composite */
 .control-drawer::after,
 .album-modal::after,
+.share-dialog::after,
 .orientation-card::after,
 .photo-controls::after,
+.share-banner-pill::after,
+.share-fab::after,
 .actions .btn::after,
 .pip-frame::after,
 .gesture-pill::after,
@@ -418,14 +433,6 @@
 }
 
 /* Quiet airy list rows (Gestures, Playlist, Album) */
-.gesture-hud-foot.is-banner {
-  border-radius: 12px;
-  background: rgba(8, 10, 14, 0.28);
-  border: 1px solid rgba(255, 255, 255, 0.11);
-  color: rgba(255, 255, 255, 0.86);
-  box-shadow: none;
-}
-
 .gesture-hud-item,
 .playlist-item-btn,
 .album-item {
@@ -556,7 +563,8 @@ body.is-eco .photo-controls::before {
   .photo-nav-btn,
   .wish-chip,
   .album-btn,
-  .album-item {
+  .album-item,
+  .share-fab {
     transition: none;
   }
 }

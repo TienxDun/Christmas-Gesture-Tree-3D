@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#0d223d" />
   <link rel="icon" type="image/svg+xml" href="./src/assets/favicon.svg" />
   <link rel="apple-touch-icon" href="./src/assets/favicon.svg" />
@@ -27,8 +27,8 @@
     html,body{margin:0;height:100%;background:#120c08;color:#f9efe1;overflow:hidden;font-family:"Be Vietnam Pro",-apple-system,BlinkMacSystemFont,sans-serif}
     #canvas-container{position:fixed;inset:0}
   </style>
-  <link rel="stylesheet" href="./src/styles/main.css?v=panel9" />
-  <link rel="stylesheet" href="./src/styles/liquidGlass.css?v=panel4" />
+  <link rel="stylesheet" href="./src/styles/main.css?v=share12" />
+  <link rel="stylesheet" href="./src/styles/liquidGlass.css?v=share5" />
   <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js" defer></script>
 
   <script type="importmap">
@@ -116,6 +116,17 @@
         <span class="btn-icon" aria-hidden="true"><i data-lucide="camera" class="ui-icon"></i></span>
         <span class="btn-text">Bật camera</span>
       </button>
+
+      <a
+        class="btn btn-photobooth"
+        id="btn-photobooth"
+        href="./photobooth.html"
+        aria-label="Mở Photobooth — chụp ảnh Giáng sinh"
+        title="Mở Photobooth — chụp ảnh Giáng sinh"
+      >
+        <span class="btn-icon" aria-hidden="true"><i data-lucide="aperture" class="ui-icon"></i></span>
+        <span class="btn-text">Photobooth</span>
+      </a>
 
       <button
         type="button"
@@ -294,7 +305,6 @@
 
       <div class="drawer-panel" id="panel-gestures" data-panel="gestures" role="tabpanel" hidden>
         <section class="drawer-section" aria-label="Cử chỉ điều khiển bằng tay">
-          <p class="gesture-hud-foot is-banner" id="gesture-hud-foot">Bấm "Bật camera" ở góc trên để điều khiển bằng tay</p>
           <div class="camera-picker-row" id="camera-picker-row" hidden>
             <label class="camera-picker-label" for="camera-select">
               <i data-lucide="camera" class="ui-icon" aria-hidden="true"></i>
@@ -504,6 +514,53 @@
     </div>
   </div>
 
+  <button type="button" class="share-fab" id="btn-share-tree" title="Tạo link chia sẻ cây thông kèm toàn bộ ảnh và lời chúc của bạn" hidden>
+    <i data-lucide="share-2" class="ui-icon" aria-hidden="true"></i>
+    <span class="share-fab-text">Chia sẻ</span>
+  </button>
+
+  <div class="share-banner" id="share-banner" hidden>
+    <button type="button" class="share-banner-btn" id="btn-share-exit">Tạo cây của bạn</button>
+    <div class="share-banner-pill">
+      <i data-lucide="gift" class="ui-icon" aria-hidden="true"></i>
+      <span class="share-banner-text" id="share-banner-text">Cây thông được chia sẻ</span>
+    </div>
+  </div>
+
+  <div class="share-backdrop" id="share-modal" role="dialog" aria-modal="true" aria-labelledby="share-modal-title" hidden>
+    <div class="share-dialog">
+      <header class="share-header">
+        <div>
+          <h2 id="share-modal-title">Chia sẻ cây thông</h2>
+          <p class="share-subtitle">Bất kỳ ai mở link đều xem được cây thông kèm toàn bộ ảnh và lời chúc của bạn.</p>
+        </div>
+        <button type="button" class="drawer-close" id="btn-share-close" aria-label="Đóng hộp thoại chia sẻ"><i data-lucide="x" class="ui-icon" aria-hidden="true"></i></button>
+      </header>
+      <div class="share-link-row">
+        <div class="share-link-copy" id="share-link-copy" role="button" tabindex="0" aria-label="Sao chép link chia sẻ" title="Bấm để sao chép link">
+          <span class="share-link-icon" id="share-link-icon"><i data-lucide="copy" class="ui-icon" aria-hidden="true"></i></span>
+          <input type="text" id="share-link-input" class="share-link-input" readonly aria-label="Link chia sẻ" />
+          <span class="share-copied-tag" id="share-copied-tag">Đã sao chép</span>
+        </div>
+        <button type="button" class="btn btn-primary share-native-btn" id="btn-share-native" hidden><i data-lucide="share-2" class="ui-icon" aria-hidden="true"></i><span>Chia sẻ</span></button>
+      </div>
+      <div class="share-qr" id="share-qr" hidden>
+        <div class="share-qr-head">
+          <p class="share-qr-title">Quét mã QR để mở nhanh</p>
+          <button type="button" class="share-qr-btn" id="btn-share-qr-download"><i data-lucide="download" class="ui-icon" aria-hidden="true"></i><span>Tải mã QR</span></button>
+        </div>
+        <div class="share-qr-body">
+          <div class="share-qr-frame">
+            <canvas id="share-qr-canvas" class="share-qr-canvas" width="512" height="512" role="img" aria-label="Mã QR của link chia sẻ"></canvas>
+          </div>
+        </div>
+      </div>
+      <div class="share-footer">
+        <span class="share-status" id="share-status" role="status"></span>
+      </div>
+    </div>
+  </div>
+
   <svg class="lg-svg-defs" width="0" height="0" aria-hidden="true" focusable="false">
     <defs>
       <filter id="liquid-glass-refract" x="-8%" y="-8%" width="116%" height="116%" color-interpolation-filters="sRGB">
@@ -545,7 +602,7 @@
 
   <div class="toast-region" id="toast-region" aria-live="polite"></div>
 
-  <script type="module" src="./src/main.js?v=focus16"></script>
+  <script type="module" src="./src/main.js?v=share7"></script>
   <script data-goatcounter="https://christmas-tree-3d.goatcounter.com/count"
           async src="//gc.zgo.at/count.js"></script>
 </body>

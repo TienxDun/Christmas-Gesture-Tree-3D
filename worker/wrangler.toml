@@ -1,0 +1,7 @@
+name = "christmas-photo-share"
+main = "photo-share.js"
+compatibility_date = "2026-12-01"
+
+[[kv_namespaces]]
+binding = "PHOTOS"
+id = "8e43ac0c808b40efbbfd2bdee543d9d2"

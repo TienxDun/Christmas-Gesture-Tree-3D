@@ -54,22 +54,26 @@ export function resizeSlots(slots, count, pool = [], { fill = false } = {}) {
   return next;
 }
 
-/* Places a photo into a slot; if it is already framed elsewhere the two swap. */
+/* Places a photo into a slot; other slots stay as they are. */
 export function placePhoto(slots, slotIndex, photo) {
   const next = slots.slice();
   const count = next.length;
   if (!count || !photo) return { slots: next, nextSlot: slotIndex };
   const slot = Math.min(Math.max(0, Number(slotIndex) || 0), count - 1);
-  const existing = next.findIndex((entry, i) => i !== slot && entry === photo);
-  if (existing >= 0) {
-    const displaced = next[slot];
-    next[slot] = photo;
-    next[existing] = displaced;
-  } else {
-    next[slot] = photo;
-  }
+  next[slot] = photo;
   const nextSlot = count === 1 ? 0 : (slot + 1) % count;
   return { slots: next, nextSlot };
+}
+
+export function swapSlots(slots, from, to) {
+  const next = slots.slice();
+  const count = next.length;
+  const a = Number(from);
+  const b = Number(to);
+  if (!count || !Number.isInteger(a) || !Number.isInteger(b)) return next;
+  if (a === b || a < 0 || b < 0 || a >= count || b >= count) return next;
+  [next[a], next[b]] = [next[b], next[a]];
+  return next;
 }
 
 export function slotNumberForPhoto(slots, photo) {

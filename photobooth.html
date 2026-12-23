@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#120c08" />
   <meta name="description" content="Photobooth Giáng sinh của Cây Thông Ký Ức — chụp 4 dáng, chọn bố cục, tông màu và tải ảnh PNG ngay trên máy của bạn." />
   <link rel="icon" type="image/svg+xml" href="./src/assets/favicon.svg" />
@@ -26,7 +26,7 @@
   <style>
     html, body { margin: 0; min-height: 100%; background: #120c08; color: #f9efe1; font-family: "Be Vietnam Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
   </style>
-  <link rel="stylesheet" href="./src/styles/photobooth.css?v=pb31" />
+  <link rel="stylesheet" href="./src/styles/photobooth.css?v=pb63" />
   <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js" defer></script>
 </head>
 <body>
@@ -38,16 +38,28 @@
       <span>Cây thông</span>
     </a>
     <h1 class="pb-kicker">Photobooth</h1>
-    <button
-      class="pb-fs-btn"
-      id="pb-fullscreen"
-      type="button"
-      aria-pressed="false"
-      aria-label="Toàn màn hình"
-      title="Bật toàn màn hình"
-    >
-      <i class="pb-ic" data-lucide="maximize" aria-hidden="true"></i>
-    </button>
+    <div class="pb-head-actions">
+      <button
+        class="pb-cam-btn"
+        id="pb-camera-toggle"
+        type="button"
+        aria-pressed="true"
+        aria-label="Tắt camera"
+        title="Tắt camera"
+      >
+        <i class="pb-ic" data-lucide="video-off" aria-hidden="true"></i>
+      </button>
+      <button
+        class="pb-fs-btn"
+        id="pb-fullscreen"
+        type="button"
+        aria-pressed="false"
+        aria-label="Toàn màn hình"
+        title="Bật toàn màn hình"
+      >
+        <i class="pb-ic" data-lucide="maximize" aria-hidden="true"></i>
+      </button>
+    </div>
   </header>
 
   <main class="pb-shell">
@@ -69,8 +81,11 @@
         <div class="pb-flash" id="pb-flash" aria-hidden="true"></div>
 
         <div class="pb-state" id="pb-state">
-          <i class="pb-state-icon" data-lucide="camera" aria-hidden="true"></i>
+          <span class="pb-state-icon" id="pb-state-icon"><i data-lucide="camera" aria-hidden="true"></i></span>
           <p id="pb-state-text">Đang mở camera…</p>
+          <button class="pb-btn pb-primary" id="pb-state-camera" type="button" hidden>
+            <i class="pb-ic" data-lucide="video" aria-hidden="true"></i><span>Bật camera</span>
+          </button>
           <button class="pb-btn" id="pb-state-upload" type="button">
             <i class="pb-ic" data-lucide="image-up" aria-hidden="true"></i><span>Chọn ảnh từ máy</span>
           </button>
@@ -106,12 +121,12 @@
         </button>
       </div>
 
-      <section class="pb-sec" data-review-only>
+      <section class="pb-sec pb-sec-layout" data-review-only>
         <h3>Bố cục</h3>
         <div class="pb-layout-grid" id="pb-layouts" role="radiogroup" aria-label="Bố cục"></div>
       </section>
 
-      <section class="pb-sec" data-review-only>
+      <section class="pb-sec pb-sec-theme" data-review-only>
         <h3>Tông màu</h3>
         <div class="pb-theme-row" id="pb-themes" role="radiogroup" aria-label="Tông màu"></div>
       </section>
@@ -121,28 +136,46 @@
         <div class="pb-count-row" id="pb-shot-count" role="radiogroup" aria-label="Số kiểu chụp mỗi lượt"></div>
       </section>
 
-      <section class="pb-sec">
+      <section class="pb-sec pb-sec-filter">
         <h3>Bộ lọc</h3>
         <div class="pb-filter-row" id="pb-filters" role="radiogroup" aria-label="Bộ lọc"></div>
       </section>
 
-      <section class="pb-sec" data-review-only>
+      <section class="pb-sec pb-sec-caption" data-review-only>
         <h3>Chữ kỷ niệm</h3>
-        <label class="pb-field">
-          <span>Lời nhắn</span>
-          <input class="pb-input" type="text" id="pb-caption" maxlength="28" value="Giáng Sinh An Lành" autocomplete="off" placeholder="Giáng Sinh An Lành" />
-        </label>
-        <label class="pb-toggle">
-          <input type="checkbox" id="pb-date-toggle" checked />
-          <span class="pb-toggle-track" aria-hidden="true"></span>
-          <span>In ngày chụp</span>
-        </label>
+        <div class="pb-caption-box">
+          <label class="pb-field">
+            <input
+              class="pb-input"
+              type="text"
+              id="pb-caption"
+              maxlength="28"
+              value="Giáng Sinh An Lành"
+              autocomplete="off"
+              placeholder="Lời nhắn của bạn…"
+              aria-label="Lời nhắn"
+            />
+          </label>
+          <label class="pb-toggle">
+            <input type="checkbox" id="pb-date-toggle" checked />
+            <span class="pb-toggle-track" aria-hidden="true"></span>
+            <span>In ngày chụp</span>
+          </label>
+        </div>
       </section>
 
       <section class="pb-sec pb-review" id="pb-review" hidden>
         <h3>Khung ảnh <span class="pb-review-count" id="pb-review-count"></span></h3>
         <p class="pb-review-hint" id="pb-review-hint"></p>
         <div class="pb-thumbs" id="pb-thumbs"></div>
+        <div class="pb-thumb-tools" id="pb-thumb-tools" role="group" aria-label="Thêm ảnh vào bộ ảnh">
+          <button class="pb-tool-btn" id="pb-add-shot" type="button">
+            <i data-lucide="camera" aria-hidden="true"></i><span>Chụp thêm</span>
+          </button>
+          <button class="pb-tool-btn" id="pb-add-photo" type="button">
+            <i data-lucide="image-up" aria-hidden="true"></i><span>Thêm ảnh</span>
+          </button>
+        </div>
         <h3 class="pb-album-head">Ảnh đã chụp <span class="pb-review-count" id="pb-album-count"></span></h3>
         <div class="pb-album" id="pb-album"></div>
         <div class="pb-export">
@@ -153,7 +186,6 @@
             <i class="pb-ic" data-lucide="share-2" aria-hidden="true"></i><span>Chia sẻ</span>
           </button>
         </div>
-        <p class="pb-export-meta" id="pb-export-meta"></p>
       </section>
     </aside>
   </main>
@@ -165,8 +197,54 @@
     </div>
   </footer>
 
+  <div class="pb-lightbox" id="pb-lightbox" role="dialog" aria-modal="true" aria-label="Xem ảnh phóng to" hidden>
+    <div class="pb-lightbox-top">
+      <span class="pb-lightbox-title" id="pb-lightbox-title">Xem ảnh</span>
+      <button class="pb-lightbox-btn" id="pb-lightbox-close" type="button" aria-label="Đóng xem ảnh" title="Đóng (Esc)">
+        <i data-lucide="x" aria-hidden="true"></i>
+      </button>
+    </div>
+    <div class="pb-lightbox-stage" id="pb-lightbox-stage">
+      <img class="pb-lightbox-img" id="pb-lightbox-img" alt="" draggable="false" />
+    </div>
+    <div class="pb-lightbox-foot">
+      <div class="pb-lightbox-nav" id="pb-lightbox-nav">
+        <button class="pb-lightbox-btn" id="pb-lightbox-prev" type="button" aria-label="Ảnh trước" title="Ảnh trước (←)">
+          <i data-lucide="chevron-left" aria-hidden="true"></i>
+        </button>
+        <span class="pb-lightbox-count" id="pb-lightbox-count" aria-live="polite"></span>
+        <button class="pb-lightbox-btn" id="pb-lightbox-next" type="button" aria-label="Ảnh sau" title="Ảnh sau (→)">
+          <i data-lucide="chevron-right" aria-hidden="true"></i>
+        </button>
+      </div>
+      <div class="pb-lightbox-actions">
+        <button class="pb-lightbox-btn pb-lightbox-zoom-btn pb-lightbox-replace-btn" id="pb-lightbox-replace" type="button" aria-label="Đổi ảnh" aria-haspopup="dialog" aria-expanded="false" title="Đổi ảnh" hidden>
+          <i data-lucide="image-up" aria-hidden="true"></i><span>Đổi ảnh</span>
+        </button>
+        <button class="pb-lightbox-btn pb-lightbox-zoom-btn pb-lightbox-download-btn" id="pb-lightbox-download" type="button" aria-label="Tải ảnh xuống" title="Tải ảnh PNG" hidden>
+          <i data-lucide="download" aria-hidden="true"></i><span>Tải xuống</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="pb-pick" id="pb-replace-picker" role="dialog" aria-modal="true" aria-labelledby="pb-replace-title" hidden>
+      <div class="pb-pick-sheet">
+        <div class="pb-pick-head">
+          <div>
+            <h2 class="pb-pick-title" id="pb-replace-title">Chọn ảnh cho ô khung</h2>
+            <p class="pb-pick-sub">Chọn một ảnh từ Ảnh đã chụp</p>
+          </div>
+          <button class="pb-lightbox-btn" id="pb-replace-close" type="button" aria-label="Đóng chọn ảnh" title="Đóng (Esc)">
+            <i data-lucide="x" aria-hidden="true"></i>
+          </button>
+        </div>
+        <div class="pb-pick-grid" id="pb-replace-grid" role="group" aria-label="Ảnh đã chụp"></div>
+      </div>
+    </div>
+  </div>
+
   <div class="pb-toast" id="pb-toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="./src/photobooth/app.js?v=pb15"></script>
+  <script type="module" src="./src/photobooth/app.js?v=pb48"></script>
 </body>
 </html>
