@@ -1902,6 +1902,33 @@ export class TreeScene {
     }
   }
 
+  whenReady(maxWaitMs = 9000) {
+    const settle = (promise) =>
+      promise
+        ? Promise.race([
+            promise.catch(() => {}),
+            new Promise((resolve) => setTimeout(resolve, maxWaitMs)),
+          ])
+        : Promise.resolve();
+    const nextFrames = (count) =>
+      new Promise((resolve) => {
+        let left = count;
+        const tick = () => {
+          left -= 1;
+          if (left <= 0) resolve();
+          else requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      });
+    return Promise.race([
+      (async () => {
+        await Promise.all([settle(this._composerPromise), settle(this._envPromise)]);
+        await nextFrames(3);
+      })(),
+      new Promise((resolve) => setTimeout(resolve, maxWaitMs)),
+    ]);
+  }
+
   dispose() {
     this.isPaused = true;
     if (this._rafId !== null) cancelAnimationFrame(this._rafId);

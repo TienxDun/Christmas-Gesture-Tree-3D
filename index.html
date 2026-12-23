@@ -27,7 +27,7 @@
     html,body{margin:0;height:100%;background:#120c08;color:#f9efe1;overflow:hidden;font-family:"Be Vietnam Pro",-apple-system,BlinkMacSystemFont,sans-serif}
     #canvas-container{position:fixed;inset:0}
   </style>
-  <link rel="stylesheet" href="./src/styles/main.css?v=panel3" />
+  <link rel="stylesheet" href="./src/styles/main.css?v=panel9" />
   <link rel="stylesheet" href="./src/styles/liquidGlass.css?v=panel3" />
   <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js" defer></script>
 
@@ -42,6 +42,59 @@
   </script>
 </head>
 <body data-theme="cozy-polaroid">
+  <div class="app-loader" id="app-loader" role="status" aria-live="polite" aria-label="Đang tải Cây Thông Ký Ức">
+    <div class="app-loader-snow" aria-hidden="true">
+      <span></span><span></span><span></span><span></span><span></span>
+      <span></span><span></span><span></span><span></span><span></span>
+    </div>
+    <div class="app-loader-inner">
+      <div class="app-loader-tree" aria-hidden="true">
+        <svg viewBox="0 0 140 166" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="loaderTreeGrad" x1="70" y1="26" x2="70" y2="146" gradientUnits="userSpaceOnUse">
+              <stop offset="0" stop-color="#1f7254" />
+              <stop offset="0.55" stop-color="#12513c" />
+              <stop offset="1" stop-color="#0a3325" />
+            </linearGradient>
+          </defs>
+          <ellipse class="loader-snow-base" cx="70" cy="150" rx="46" ry="9" />
+          <rect class="loader-trunk" x="62" y="130" width="16" height="22" rx="4" />
+          <path class="loader-tree-body" d="M70 26 L99 66 L41 66 Z" />
+          <path class="loader-tree-body" d="M70 48 L112 102 L28 102 Z" />
+          <path class="loader-tree-body" d="M70 82 L126 142 L14 142 Z" />
+          <path class="loader-garland" d="M50 58 Q70 68 90 58" />
+          <path class="loader-garland" d="M38 92 Q70 106 102 92" />
+          <path class="loader-garland" d="M27 132 Q70 148 113 132" />
+          <circle class="loader-bulb b1" cx="55" cy="50" r="3.4" fill="#ffe2a1" />
+          <circle class="loader-bulb b2" cx="85" cy="50" r="3.4" fill="#ff8f8f" />
+          <circle class="loader-bulb b3" cx="46" cy="82" r="3.8" fill="#8ef0d6" />
+          <circle class="loader-bulb b4" cx="70" cy="93" r="3.4" fill="#ffe2a1" />
+          <circle class="loader-bulb b5" cx="95" cy="82" r="3.8" fill="#ffb3c9" />
+          <circle class="loader-bulb b6" cx="40" cy="122" r="3.6" fill="#ffe2a1" />
+          <circle class="loader-bulb b7" cx="70" cy="132" r="3.8" fill="#8ef0d6" />
+          <circle class="loader-bulb b8" cx="101" cy="122" r="3.6" fill="#ff8f8f" />
+          <path class="loader-star" d="M70 2 L75.4 15.2 L89.5 16.4 L78.7 25.7 L82 39.5 L70 32.2 L58 39.5 L61.3 25.7 L50.5 16.4 L64.6 15.2 Z" />
+        </svg>
+      </div>
+      <h2 class="app-loader-title">Cây Thông Ký Ức</h2>
+      <p class="app-loader-sub">Đang thắp sáng cây thông…</p>
+      <div class="app-loader-bar" aria-hidden="true"><span></span></div>
+    </div>
+  </div>
+  <script>
+    window.__christmasLoader = {
+      hide() {
+        const el = document.getElementById("app-loader");
+        if (!el || el.classList.contains("is-hidden")) return;
+        el.classList.add("is-hidden");
+        el.setAttribute("aria-hidden", "true");
+        window.setTimeout(() => {
+          el.hidden = true;
+        }, 700);
+      },
+    };
+    window.setTimeout(() => window.__christmasLoader.hide(), 15000);
+  </script>
   <div id="canvas-container" aria-label="Cảnh 3D cây thông Noel tương tác"></div>
   <div class="vignette-overlay" aria-hidden="true"></div>
 
@@ -419,10 +472,17 @@
               <span>Ngày kỷ niệm</span>
               <div class="album-date-row">
                 <input type="text" id="album-input-date" maxlength="24" placeholder="24.12.2025" />
-                <div class="album-date-picker-btn" id="btn-album-date-picker" title="Chọn ngày trên lịch">
+                <button
+                  type="button"
+                  class="album-date-picker-btn"
+                  id="btn-album-date-picker"
+                  title="Chọn ngày trên lịch"
+                  aria-label="Chọn ngày trên lịch"
+                  aria-haspopup="dialog"
+                  aria-expanded="false"
+                >
                   <i data-lucide="calendar" class="ui-icon" aria-hidden="true"></i>
-                  <input type="date" id="album-input-date-picker" aria-label="Chọn ngày trên lịch" />
-                </div>
+                </button>
               </div>
             </label>
 
@@ -485,7 +545,7 @@
 
   <div class="toast-region" id="toast-region" aria-live="polite"></div>
 
-  <script type="module" src="./src/main.js?v=panel3"></script>
+  <script type="module" src="./src/main.js?v=loader1"></script>
   <script data-goatcounter="https://christmas-tree-3d.goatcounter.com/count"
           async src="//gc.zgo.at/count.js"></script>
 </body>

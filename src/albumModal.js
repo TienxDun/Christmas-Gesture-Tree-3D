@@ -1,5 +1,6 @@
 import { createMemoryCanvas, createCardBackCanvas, invalidateMemoryCache } from "./photoGenerator.js?v=album1";
 import { createIconEl, refreshIcons } from "./icons.js?v=lucide1";
+import { DatePicker } from "./datePicker.js?v=dp1";
 import {
   WISH_PRESETS,
   MAX_WISH_LEN,
@@ -60,11 +61,28 @@ export class AlbumModal {
 
     this.inputTitle = modalEl.querySelector("#album-input-title");
     this.inputDate = modalEl.querySelector("#album-input-date");
-    this.datePickerWrap = modalEl.querySelector("#btn-album-date-picker");
-    this.inputDatePicker = modalEl.querySelector("#album-input-date-picker");
+    this.datePickerBtn = modalEl.querySelector("#btn-album-date-picker");
     this.inputWish = modalEl.querySelector("#album-input-wish");
     this.wishCounter = modalEl.querySelector("#album-wish-counter");
     this.wishChipsEl = modalEl.querySelector("#album-wish-chips");
+
+    this.datePicker = new DatePicker({
+      anchorEl: this.datePickerBtn,
+      onSelect: (iso) => {
+        if (!this.selectedId) return;
+        const display = formatDateInputToDisplay(iso);
+        if (!display) return;
+        this.previewBack = false;
+        this._syncFlipLabel();
+        this.inputDate.value = display;
+        this._scheduleUpdate({ date: display });
+      },
+      onClear: () => {
+        if (!this.selectedId) return;
+        this.inputDate.value = "";
+        this._scheduleUpdate({ date: "" });
+      },
+    });
 
     this._renderWishPresets();
     this._bindEvents();
@@ -174,31 +192,13 @@ export class AlbumModal {
       if (!this.selectedId) return;
       this.previewBack = false;
       this._syncFlipLabel();
-      const iso = parseDisplayDateToInput(this.inputDate.value);
-      if (iso) this.inputDatePicker.value = iso;
       this._scheduleUpdate({ date: this.inputDate.value });
     });
 
-    this.datePickerWrap.addEventListener("click", () => {
-      if (this.inputDatePicker.disabled) return;
-      if (typeof this.inputDatePicker.showPicker === "function") {
-        try {
-          this.inputDatePicker.showPicker();
-        } catch {
-          // Overlaid native input handles click automatically as fallback
-        }
-      }
-    });
-
-    this.inputDatePicker.addEventListener("change", () => {
-      if (!this.selectedId || !this.inputDatePicker.value) return;
-      const display = formatDateInputToDisplay(this.inputDatePicker.value);
-      if (display) {
-        this.previewBack = false;
-        this._syncFlipLabel();
-        this.inputDate.value = display;
-        this._scheduleUpdate({ date: display });
-      }
+    this.datePickerBtn.addEventListener("click", () => {
+      if (this.datePickerBtn.disabled) return;
+      const iso = parseDisplayDateToInput(this.inputDate.value);
+      this.datePicker.toggle(iso);
     });
 
     this.inputWish.addEventListener("input", () => {
@@ -303,11 +303,13 @@ export class AlbumModal {
 
   close() {
     this._flushPendingUpdate();
+    this.datePicker.close();
     this.modalEl.hidden = true;
     document.body.classList.remove("is-album-open");
   }
 
   refresh(scrollSelected = false) {
+    this.datePicker.close();
     const memories = this.getMemories();
     const hasUser = Boolean(this.hasUserPhotos());
     const hideDefaults = Boolean(this.getHideDefaults());
@@ -441,7 +443,8 @@ export class AlbumModal {
     const disabled = !active;
     this.inputTitle.disabled = disabled;
     this.inputDate.disabled = disabled;
-    this.inputDatePicker.disabled = disabled;
+    this.datePickerBtn.disabled = disabled;
+    if (disabled) this.datePicker.close();
     this.inputWish.disabled = disabled;
     this.btnReplacePhoto.disabled = disabled;
     this.btnFlipPreview.disabled = disabled;
@@ -449,7 +452,6 @@ export class AlbumModal {
     if (!active) {
       this.inputTitle.value = "";
       this.inputDate.value = "";
-      this.inputDatePicker.value = "";
       this.inputWish.value = "";
       this._updateWishCounter();
       return;
@@ -457,7 +459,6 @@ export class AlbumModal {
 
     this.inputTitle.value = active.title || "";
     this.inputDate.value = active.date || "";
-    this.inputDatePicker.value = parseDisplayDateToInput(active.date || "");
     this.inputWish.value = active.wish || "";
     this._updateWishCounter();
   }

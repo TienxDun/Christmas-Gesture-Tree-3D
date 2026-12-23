@@ -1,4 +1,4 @@
-import { TreeScene } from "./treeScene.js?v=heart2";
+import { TreeScene } from "./treeScene.js?v=ready1";
 import { AudioEngine } from "./audioEngine.js?v=yt1";
 import { DEFAULT_MEMORIES, loadImageFile } from "./photoGenerator.js?v=album1";
 import {
@@ -8,7 +8,7 @@ import {
   saveAlbumState,
   clearSavedAlbum,
 } from "./memoryStore.js?v=album1";
-import { AlbumModal } from "./albumModal.js?v=lucide1";
+import { AlbumModal } from "./albumModal.js?v=dp1";
 import { refreshIcons, setIcon } from "./icons.js?v=lucide1";
 import { initLiquidGlass } from "./liquidGlass.js?v=lg1";
 import { initOrientationGuard } from "./orientationGuard.js?v=orient1";
@@ -1059,8 +1059,8 @@ const albumModal = new AlbumModal({
   },
 });
 
-// Hydrate previously saved album from IndexedDB (silent, non-blocking)
-(async () => {
+// Hydrate previously saved album from IndexedDB (static scene stays usable while it loads)
+const albumHydrationPromise = (async () => {
   const saved = await loadSavedAlbum();
   if (!saved || saved.memories.length === 0) return;
   const hydrated = await Promise.all(
@@ -1135,3 +1135,57 @@ window.addEventListener("keydown", (e) => {
     treeScene.toggleMode();
   }
 });
+
+// Reveal the main screen once fonts, icons, album data, and the 3D scene are ready
+(async () => {
+  const withTimeout = (promise, ms) =>
+    Promise.race([
+      Promise.resolve(promise).catch(() => {}),
+      new Promise((resolve) => setTimeout(resolve, ms)),
+    ]);
+  const waitForFonts = () => {
+    if (!document.fonts || !document.fonts.ready) return Promise.resolve();
+    const sample = Promise.all([
+      document.fonts.load('600 20px "Cormorant Garamond"'),
+      document.fonts.load('500 16px "Be Vietnam Pro"'),
+    ]).catch(() => {});
+    return Promise.all([sample, document.fonts.ready]);
+  };
+  const waitForLucide = () =>
+    new Promise((resolve) => {
+      if (window.lucide) {
+        resolve();
+        return;
+      }
+      const started = performance.now();
+      const poll = () => {
+        if (window.lucide || performance.now() - started > 2600) {
+          resolve();
+          return;
+        }
+        setTimeout(poll, 60);
+      };
+      setTimeout(poll, 60);
+    });
+
+  const minVisibleMs = 750;
+  const startedAt = performance.now();
+  try {
+    await withTimeout(
+      Promise.all([waitForFonts(), waitForLucide(), withTimeout(albumHydrationPromise, 2600)]),
+      3000
+    );
+    await withTimeout(treeScene.whenReady(9000), 9200);
+    refreshIcons();
+    const remain = minVisibleMs - (performance.now() - startedAt);
+    if (remain > 0) await new Promise((resolve) => setTimeout(resolve, remain));
+  } catch {
+    // Never keep the loader on screen if an optional step failed
+  }
+  if (window.__christmasLoader) {
+    window.__christmasLoader.hide();
+  } else {
+    const loader = document.getElementById("app-loader");
+    if (loader) loader.classList.add("is-hidden");
+  }
+})();
