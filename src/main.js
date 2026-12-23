@@ -26,7 +26,7 @@ import { ShareDialog } from "./shareDialog.js?v=share5";
 import { SHARE_UPLOAD_ENDPOINT } from "./shareConfig.js?v=share5";
 import { refreshIcons, setIcon } from "./icons.js?v=lucide1";
 import { initLiquidGlass } from "./liquidGlass.js?v=lg1";
-import { initOrientationGuard } from "./orientationGuard.js?v=orient1";
+import { initOrientationGuard } from "./orientationGuard.js?v=orient2";
 import { loadSettings, saveSettings, hasSavedQualityPreference } from "./settingsStore.js?v=perf1";
 import { detectDefaultQuality, readBrowserHardwareEnv } from "./perfConfig.js?v=perf1";
 import {

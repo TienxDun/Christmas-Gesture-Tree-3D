@@ -11,6 +11,7 @@ import {
 } from "./presets.js?v=pb22";
 import { renderPhotobooth, renderThumbnail, ensurePhotoboothFonts } from "./render.js?v=pb23";
 import { detectContentRect } from "./crop.js";
+import { initOrientationGuard } from "../orientationGuard.js?v=orient2";
 import {
   SHOT_COUNT_OPTIONS,
   MAX_SHOTS,
@@ -18,14 +19,18 @@ import {
   prefixSlots,
   autoFillSlots,
   resizeSlots,
-  placePhoto,
-  swapSlots,
   slotNumberForPhoto,
-} from "./slots.js?v=pb23";
+} from "./slots.js?v=pb24";
 
 // Safari iOS bỏ qua user-scalable=no trong viewport nên phải chặn pinch-zoom bằng gesture events
 document.addEventListener("gesturestart", (e) => e.preventDefault());
 document.addEventListener("gesturechange", (e) => e.preventDefault());
+
+// Giao diện Photobooth là bố cục dọc nên chặn sử dụng khi điện thoại xoay ngang
+initOrientationGuard({
+  overlayEl: document.getElementById("pb-rotate-guard"),
+  rotateTo: "portrait",
+});
 
 const CAPTURE_W = 1200;
 const CAPTURE_H = 900;
@@ -1317,9 +1322,6 @@ async function onToggleFullscreen() {
 
 /* ---------------- thumbnails & capture ---------------- */
 
-let photoDrag = null;
-let suppressClicksUntil = 0;
-
 function renderThumbs() {
   const req = getLayoutById(state.layoutId).shots;
   const canCam = Boolean(state.stream);
@@ -1338,10 +1340,9 @@ function renderThumbs() {
     pick.setAttribute("aria-pressed", String(i === selected));
     pick.setAttribute(
       "aria-label",
-      `Ô khung ${i + 1}${shot ? " — bấm để xem lớn, kéo để sắp xếp" : " (trống)"}`
+      `Ô khung ${i + 1}${shot ? " — bấm để xem lớn" : " (trống)"}`
     );
     pick.addEventListener("click", () => {
-      if (performance.now() < suppressClicksUntil) return;
       selectSlot(i);
       if (!shot) return;
       const trigger = els.thumbs.querySelector(`.pb-slot[data-slot="${i}"] .pb-slot-pick`);
@@ -1382,7 +1383,7 @@ function renderThumbs() {
     const item = document.createElement("div");
     item.className = "pb-album-item";
     item.dataset.photo = String(j);
-    item.title = "Bấm để xem lớn · Kéo vào ô khung để xếp";
+    item.title = "Bấm để xem lớn";
     const slotNo = slotNumberForPhoto(state.shots, shot);
     if (slotNo) item.classList.add("is-used");
 
@@ -1391,7 +1392,6 @@ function renderThumbs() {
     pick.className = "pb-album-pick";
     pick.setAttribute("aria-label", `Xem lớn ảnh ${j + 1}`);
     pick.addEventListener("click", () => {
-      if (performance.now() < suppressClicksUntil) return;
       openLightbox(state.sessionShots, j, pick);
     });
     const canvas = renderThumbnail(document.createElement("canvas"), shot, state.filterId);
@@ -1412,10 +1412,7 @@ function renderThumbs() {
 
   els.reviewCount.textContent = `${state.shots.filter(Boolean).length}/${req} ô`;
   els.albumCount.textContent = `${state.sessionShots.length} ảnh`;
-  els.reviewHint.textContent =
-    req === 1
-      ? "Kéo ảnh từ Ảnh đã chụp vào khung · Bấm ảnh để xem lớn."
-      : "Kéo thả để sắp xếp · Bấm ảnh để xem lớn.";
+  els.reviewHint.textContent = "Bấm ảnh để xem lớn · Đổi ảnh trong màn xem lớn.";
   refreshIcons();
 }
 
@@ -1425,110 +1422,6 @@ function selectSlot(index) {
   state.selectedSlot = Math.max(0, Math.min(index, req - 1));
   renderThumbs();
   scheduleSave();
-}
-
-/* ---------------- drag & drop sorting ---------------- */
-
-function applyPhotoDrop(source, slotIndex) {
-  const req = getLayoutById(state.layoutId).shots;
-  const target = Math.max(0, Math.min(slotIndex, req - 1));
-  if (source.type === "slot") {
-    if (source.index === target) return;
-    state.shots = swapSlots(state.shots, source.index, target);
-  } else {
-    const photo = state.sessionShots[source.photoIndex];
-    if (!photo) return;
-    state.shots = placePhoto(state.shots, target, photo).slots;
-  }
-  state.selectedSlot = target;
-  state.blob = null;
-  playMoveSound();
-  renderThumbs();
-  updatePreview();
-  scheduleSave();
-}
-
-function startPhotoDrag(event, source) {
-  if (photoDrag || state.counting || state.mode !== "review") return;
-  if (event.pointerType === "mouse" && event.button !== 0) return;
-  const tile = event.target.closest(source.type === "slot" ? ".pb-slot" : ".pb-album-item");
-  const canvas = tile?.querySelector("canvas");
-  if (!tile || !canvas) return;
-
-  const pointerId = event.pointerId;
-  const startX = event.clientX;
-  const startY = event.clientY;
-  const threshold = event.pointerType === "mouse" ? 6 : 10;
-  const drag = {
-    pointerId,
-    source,
-    tile,
-    canvas,
-    active: false,
-    ghost: null,
-    target: null,
-  };
-  photoDrag = drag;
-
-  const onMove = (ev) => {
-    if (ev.pointerId !== pointerId) return;
-    if (!drag.active) {
-      if (Math.hypot(ev.clientX - startX, ev.clientY - startY) < threshold) return;
-      drag.active = true;
-      const rect = tile.getBoundingClientRect();
-      const ghost = document.createElement("canvas");
-      ghost.width = canvas.width || 240;
-      ghost.height = canvas.height || 180;
-      ghost.getContext("2d").drawImage(canvas, 0, 0, ghost.width, ghost.height);
-      ghost.className = "pb-drag-ghost";
-      const w = Math.min(rect.width, 128);
-      ghost.style.width = `${w}px`;
-      ghost.style.height = `${Math.round((w * rect.height) / rect.width)}px`;
-      document.body.appendChild(ghost);
-      drag.ghost = ghost;
-      tile.classList.add("is-dragging");
-      document.body.classList.add("pb-dragging");
-    }
-    ev.preventDefault();
-    drag.ghost.style.left = `${ev.clientX}px`;
-    drag.ghost.style.top = `${ev.clientY}px`;
-
-    const under = document.elementFromPoint(ev.clientX, ev.clientY);
-    const slotEl = under ? under.closest(".pb-slot") : null;
-    let target = null;
-    if (slotEl) {
-      const idx = Number(slotEl.dataset.slot);
-      if (Number.isInteger(idx) && (source.type === "album" || idx !== source.index)) {
-        target = slotEl;
-      }
-    }
-    if (drag.target !== target) {
-      if (drag.target) drag.target.classList.remove("is-drop-target");
-      if (target) target.classList.add("is-drop-target");
-      drag.target = target;
-    }
-  };
-
-  const finish = (ev) => {
-    if (ev.pointerId !== pointerId) return;
-    window.removeEventListener("pointermove", onMove);
-    window.removeEventListener("pointerup", finish);
-    window.removeEventListener("pointercancel", finish);
-    if (drag.ghost) drag.ghost.remove();
-    tile.classList.remove("is-dragging");
-    document.body.classList.remove("pb-dragging");
-    if (drag.target) drag.target.classList.remove("is-drop-target");
-    const dropped = drag.target && ev.type === "pointerup" ? Number(drag.target.dataset.slot) : null;
-    const moved = drag.active;
-    photoDrag = null;
-    if (!moved) return;
-    suppressClicksUntil = performance.now() + 350;
-    if (dropped !== null && Number.isInteger(dropped)) applyPhotoDrop(source, dropped);
-  };
-
-  window.addEventListener("pointermove", onMove, { passive: false });
-  window.addEventListener("pointerup", finish);
-  window.addEventListener("pointercancel", finish);
 }
 
 function drawCover(ctx, src, sourceX, sourceY, sw, sh, dx, dy, dw, dh) {
@@ -1702,7 +1595,7 @@ async function runCaptureSequence({ count, append = false } = {}) {
     toast(
       emptyIdx >= 0
         ? `Đã chụp thêm ảnh vào ô khung ${emptyIdx + 1}.`
-        : "Đã chụp thêm 1 ảnh vào bộ ảnh — kéo vào ô khung để thay thế."
+        : "Đã chụp thêm 1 ảnh vào bộ ảnh — mở ô khung để đổi ảnh."
     );
     return;
   }
@@ -1778,7 +1671,7 @@ async function handleUploads(fileList) {
   const inReview = state.mode === "review";
   const room = Math.max(0, MAX_SHOTS - state.sessionShots.length);
   if (inReview && room === 0) {
-    toast(`Bộ ảnh đã đủ ${MAX_SHOTS} ảnh — kéo ảnh vào ô khung để thay thế.`);
+    toast(`Bộ ảnh đã đủ ${MAX_SHOTS} ảnh — bấm ảnh trong khung để đổi ảnh.`);
     return;
   }
   const limit = inReview ? room : Math.max(0, state.shotCount - state.sessionShots.length);
@@ -2267,22 +2160,6 @@ function init() {
   els.shareBtn.addEventListener("click", onShare);
   els.addShot.addEventListener("click", onAddShot);
   els.addPhoto.addEventListener("click", openFilePicker);
-  els.thumbs.addEventListener("pointerdown", (event) => {
-    const pick = event.target.closest(".pb-slot-pick");
-    if (!pick) return;
-    const slotEl = pick.closest(".pb-slot");
-    const index = Number(slotEl?.dataset.slot);
-    if (!Number.isInteger(index) || !state.shots[index]) return;
-    startPhotoDrag(event, { type: "slot", index });
-  });
-  els.album.addEventListener("pointerdown", (event) => {
-    const pick = event.target.closest(".pb-album-pick");
-    if (!pick) return;
-    const item = pick.closest(".pb-album-item");
-    const photoIndex = Number(item?.dataset.photo);
-    if (!Number.isInteger(photoIndex)) return;
-    startPhotoDrag(event, { type: "album", photoIndex });
-  });
   els.zoomBtn.addEventListener("click", () => openPreviewLightbox(els.zoomBtn));
   els.preview.addEventListener("click", () => openPreviewLightbox(els.preview));
   els.lightboxClose.addEventListener("click", closeLightbox);

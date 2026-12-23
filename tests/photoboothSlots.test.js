@@ -9,8 +9,6 @@ import {
   prefixSlots,
   autoFillSlots,
   resizeSlots,
-  placePhoto,
-  swapSlots,
   slotNumberForPhoto,
 } from "../src/photobooth/slots.js";
 
@@ -19,7 +17,6 @@ const B = { id: "B" };
 const C = { id: "C" };
 const D = { id: "D" };
 const E = { id: "E" };
-const F = { id: "F" };
 
 test("shot count options cover 4 to 10 in even steps and clamp out-of-range values", () => {
   assert.equal(MIN_SHOTS, 4);
@@ -60,39 +57,6 @@ test("resizeSlots keeps existing assignments and fills new slots from the pool",
 
   const duplicatePool = resizeSlots([A, B], 4, [A, B], { fill: true });
   assert.deepEqual(duplicatePool, [A, B, A, B]);
-});
-
-test("placePhoto overwrites the target slot without swapping an already-framed photo", () => {
-  const start = [A, B, C, D];
-  const res = placePhoto(start, 0, C);
-  assert.deepEqual(res.slots, [C, B, C, D]);
-  assert.equal(res.nextSlot, 1);
-  assert.deepEqual(start, [A, B, C, D], "original slots untouched");
-});
-
-test("swapSlots exchanges two slots and ignores invalid indexes", () => {
-  const start = [A, B, null, D];
-  assert.deepEqual(swapSlots(start, 0, 2), [null, B, A, D]);
-  assert.deepEqual(swapSlots(start, 0, 3), [D, B, null, A]);
-  assert.deepEqual(swapSlots(start, 1, 1), start);
-  assert.deepEqual(swapSlots(start, 0, 9), start);
-  assert.deepEqual(swapSlots(start, -1, 2), start);
-  assert.deepEqual(start, [A, B, null, D], "original slots untouched");
-});
-
-test("placePhoto fills with an unused photo and advances the selected slot", () => {
-  const start = [A, B, C, D];
-  const res = placePhoto(start, 2, F);
-  assert.deepEqual(res.slots, [A, B, F, D]);
-  assert.equal(res.nextSlot, 3);
-
-  const wrap = placePhoto(start, 3, E);
-  assert.deepEqual(wrap.slots, [A, B, C, E]);
-  assert.equal(wrap.nextSlot, 0);
-
-  const single = placePhoto([A], 0, B);
-  assert.deepEqual(single.slots, [B]);
-  assert.equal(single.nextSlot, 0);
 });
 
 test("slotNumberForPhoto reports 1-based slot positions", () => {

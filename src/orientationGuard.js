@@ -1,6 +1,15 @@
 export const PHONE_PORTRAIT_MAX_WIDTH = 600;
+export const PHONE_LANDSCAPE_MAX_HEIGHT = 600;
 
 const MOBILE_UA_RE = /Android.*Mobile|iPhone|iPod|Windows Phone|Mobile/i;
+
+function isPhoneDevice(env = {}) {
+  return (
+    Boolean(env.coarsePointer) ||
+    (Boolean(env.noHover) && (Boolean(env.anyCoarsePointer) || (Number(env.maxTouchPoints) || 0) > 0)) ||
+    MOBILE_UA_RE.test(String(env.userAgent || ""))
+  );
+}
 
 export function shouldShowPortraitGuard(env = {}) {
   const width = Number(env.width);
@@ -10,12 +19,18 @@ export function shouldShowPortraitGuard(env = {}) {
   if (height <= width) return false;
   if (width > PHONE_PORTRAIT_MAX_WIDTH) return false;
 
-  const isPhoneDevice =
-    Boolean(env.coarsePointer) ||
-    (Boolean(env.noHover) && (Boolean(env.anyCoarsePointer) || (Number(env.maxTouchPoints) || 0) > 0)) ||
-    MOBILE_UA_RE.test(String(env.userAgent || ""));
+  return isPhoneDevice(env);
+}
 
-  return isPhoneDevice;
+export function shouldShowLandscapeGuard(env = {}) {
+  const width = Number(env.width);
+  const height = Number(env.height);
+
+  if (!(width > 0 && height > 0)) return false;
+  if (width <= height) return false;
+  if (height > PHONE_LANDSCAPE_MAX_HEIGHT) return false;
+
+  return isPhoneDevice(env);
 }
 
 function safeMatchMedia(win, query) {
@@ -38,7 +53,7 @@ export function readOrientationEnv(win = window, nav = navigator) {
   };
 }
 
-export function initOrientationGuard({ overlayEl = null, onChange = null } = {}) {
+export function initOrientationGuard({ overlayEl = null, onChange = null, rotateTo = "landscape" } = {}) {
   if (typeof window === "undefined" || typeof document === "undefined") {
     return {
       isBlocked: () => false,
@@ -47,18 +62,22 @@ export function initOrientationGuard({ overlayEl = null, onChange = null } = {})
     };
   }
 
+  const requiresPortrait = rotateTo === "portrait";
+  const blockedClass = requiresPortrait ? "is-landscape-blocked" : "is-portrait-blocked";
+
   let blocked = false;
   let initialized = false;
 
   document.body.classList.add("is-orientation-ready");
 
   const sync = () => {
-    const nextBlocked = shouldShowPortraitGuard(readOrientationEnv());
+    const env = readOrientationEnv();
+    const nextBlocked = requiresPortrait ? shouldShowLandscapeGuard(env) : shouldShowPortraitGuard(env);
     const changed = initialized && nextBlocked !== blocked;
     blocked = nextBlocked;
     initialized = true;
 
-    document.body.classList.toggle("is-portrait-blocked", blocked);
+    document.body.classList.toggle(blockedClass, blocked);
     if (overlayEl) {
       overlayEl.setAttribute("aria-hidden", String(!blocked));
     }
