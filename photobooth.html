@@ -26,7 +26,7 @@
   <style>
     html, body { margin: 0; min-height: 100%; background: #120c08; color: #f9efe1; font-family: "Be Vietnam Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
   </style>
-  <link rel="stylesheet" href="./src/styles/photobooth.css?v=pb30" />
+  <link rel="stylesheet" href="./src/styles/photobooth.css?v=pb31" />
   <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js" defer></script>
 </head>
 <body>
@@ -38,6 +38,16 @@
       <span>Cây thông</span>
     </a>
     <h1 class="pb-kicker">Photobooth</h1>
+    <button
+      class="pb-fs-btn"
+      id="pb-fullscreen"
+      type="button"
+      aria-pressed="false"
+      aria-label="Toàn màn hình"
+      title="Bật toàn màn hình"
+    >
+      <i class="pb-ic" data-lucide="maximize" aria-hidden="true"></i>
+    </button>
   </header>
 
   <main class="pb-shell">
@@ -157,6 +167,6 @@
 
   <div class="pb-toast" id="pb-toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="./src/photobooth/app.js?v=pb14"></script>
+  <script type="module" src="./src/photobooth/app.js?v=pb15"></script>
 </body>
 </html>

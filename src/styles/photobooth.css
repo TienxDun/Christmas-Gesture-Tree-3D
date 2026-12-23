@@ -120,7 +120,39 @@ button {
   border-color: var(--pb-border-strong);
 }
 
+.pb-fs-btn {
+  grid-column: 3;
+  justify-self: end;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(30, 19, 13, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  color: var(--pb-text);
+  cursor: pointer;
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.28);
+  transition: background-color 0.18s ease, border-color 0.18s ease;
+  flex: 0 0 auto;
+}
+
+.pb-fs-btn:hover {
+  background: rgba(60, 38, 24, 0.82);
+  border-color: var(--pb-border-strong);
+}
+
+.pb-fs-btn svg {
+  width: 18px;
+  height: 18px;
+}
+
 .pb-back:focus-visible,
+.pb-fs-btn:focus-visible,
 .pb-btn:focus-visible,
 .pb-shoot:focus-visible,
 .pb-layout-card:focus-visible,
@@ -1649,6 +1681,7 @@ button {
   }
 
   .pb-btn,
+  .pb-fs-btn,
   .pb-shoot,
   .pb-layout-card,
   .pb-theme-card,

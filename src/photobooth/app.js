@@ -1,4 +1,4 @@
-import { refreshIcons } from "../icons.js";
+import { refreshIcons, setIcon } from "../icons.js";
 import { normalizeVideoInputs, shouldShowCameraPicker, resolveCameraSelection } from "../cameraDevices.js";
 import {
   LAYOUTS,
@@ -30,6 +30,7 @@ const $ = (id) => document.getElementById(id);
 
 const els = {
   shell: document.querySelector(".pb-shell"),
+  fullscreenBtn: $("pb-fullscreen"),
   video: $("pb-video"),
   preview: $("pb-preview"),
   viewfinder: $("pb-viewfinder"),
@@ -419,6 +420,42 @@ function toggleZoom() {
   els.viewfinder.classList.toggle("is-zoomed", state.zoomed);
   const label = els.zoomBtn.querySelector("span");
   if (label) label.textContent = state.zoomed ? "Thu gọn" : "Phóng to";
+}
+
+function isFullscreenActive() {
+  return Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+}
+
+function syncFullscreenUi() {
+  if (!els.fullscreenBtn) return;
+  const active = isFullscreenActive();
+  els.fullscreenBtn.setAttribute("aria-pressed", String(active));
+  els.fullscreenBtn.setAttribute("aria-label", active ? "Thoát toàn màn hình" : "Toàn màn hình");
+  els.fullscreenBtn.title = active ? "Thoát toàn màn hình (Esc)" : "Bật toàn màn hình";
+  setIcon(els.fullscreenBtn, active ? "minimize" : "maximize", "pb-ic");
+}
+
+async function onToggleFullscreen() {
+  try {
+    if (isFullscreenActive()) {
+      if (document.exitFullscreen) {
+        await document.exitFullscreen();
+      } else if (document.webkitExitFullscreen) {
+        document.webkitExitFullscreen();
+      }
+    } else {
+      const root = document.documentElement;
+      if (root.requestFullscreen) {
+        await root.requestFullscreen();
+      } else if (root.webkitRequestFullscreen) {
+        root.webkitRequestFullscreen();
+      } else {
+        toast("Trình duyệt không hỗ trợ chế độ toàn màn hình.");
+      }
+    }
+  } catch {
+    toast("Không thể chuyển sang chế độ toàn màn hình.");
+  }
 }
 
 /* ---------------- thumbnails & capture ---------------- */
@@ -1185,6 +1222,12 @@ function init() {
   els.preview.addEventListener("click", () => {
     if (state.mode === "review" && !state.counting) toggleZoom();
   });
+  if (els.fullscreenBtn) {
+    els.fullscreenBtn.addEventListener("click", onToggleFullscreen);
+    document.addEventListener("fullscreenchange", syncFullscreenUi);
+    document.addEventListener("webkitfullscreenchange", syncFullscreenUi);
+    syncFullscreenUi();
+  }
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && state.counting) state.cancelRequested = true;
   });
