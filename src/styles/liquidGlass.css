@@ -313,16 +313,26 @@
   opacity: 0;
 }
 
-#btn-camera.is-compact:hover,
 #btn-camera.is-compact:focus-visible {
   gap: 7px;
   padding: 0 14px;
 }
 
-#btn-camera.is-compact:hover .btn-text,
 #btn-camera.is-compact:focus-visible .btn-text {
   max-width: 110px;
   opacity: 1;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  #btn-camera.is-compact:hover {
+    gap: 7px;
+    padding: 0 14px;
+  }
+
+  #btn-camera.is-compact:hover .btn-text {
+    max-width: 110px;
+    opacity: 1;
+  }
 }
 
 .btn,
