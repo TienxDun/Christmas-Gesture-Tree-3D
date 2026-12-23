@@ -124,7 +124,7 @@
 }
 
 /* Ensure relative positioning for mask-composite rim pseudo-element */
-.hud-top-actions .btn,
+.actions .btn,
 .drawer-tab.is-active,
 .btn-primary,
 .playlist-ctrl-btn.is-primary {
@@ -132,7 +132,7 @@
 }
 
 /* Top bar floating glass pill (Menu / non-primary) */
-.hud-top-actions .btn:not(.btn-primary) {
+.actions .btn:not(.btn-primary) {
   border-radius: 999px;
   background: var(--lg-pill-bg);
   background-image: none;
@@ -146,7 +146,7 @@
     inset 0 0 0 0.5px rgba(255, 255, 255, 0.08);
 }
 
-.hud-top-actions .btn:not(.btn-primary):hover {
+.actions .btn:not(.btn-primary):hover {
   background: rgba(255, 255, 255, 0.14);
 }
 
@@ -155,11 +155,12 @@
 .album-modal::after,
 .orientation-card::after,
 .photo-controls::after,
-.hud-top-actions .btn::after,
+.actions .btn::after,
 .pip-frame::after,
 .gesture-pill::after,
 .toast::after,
 .drawer-tab.is-active::after,
+.drawer-feature::after,
 .btn-primary::after,
 .playlist-ctrl-btn.is-primary::after {
   content: "";
@@ -177,27 +178,21 @@
 }
 
 .btn-primary::after,
+.drawer-feature::after,
 .playlist-ctrl-btn.is-primary::after {
   background: var(--lg-rim-primary);
 }
 
 /* Crisp subtle legibility shadow on neutral glass text */
 .control-drawer .drawer-head h2,
-.control-drawer .drawer-section-title,
 .control-drawer .drawer-tab,
 .control-drawer .gesture-hud-copy,
 .control-drawer .playlist-now-title,
 .control-drawer .playlist-item-title,
 .control-drawer .playlist-item-sub,
-.control-drawer .style-chip,
-.control-drawer .nebula-chip,
 .photo-controls .photo-title,
 .photo-controls .photo-date {
   text-shadow: var(--lg-text-shadow);
-}
-
-.control-drawer .drawer-section-title {
-  color: rgba(255, 255, 255, 0.92);
 }
 
 .control-drawer .gesture-hud-copy span,
@@ -249,8 +244,6 @@
    WWDC25 "NO GLASS ON GLASS" — FLAT, CLEAN INNER CONTROLS
    ========================================================= */
 .btn,
-.style-chip,
-.nebula-chip,
 .drawer-close,
 .playlist-ctrl-btn,
 .photo-nav-btn,
@@ -332,8 +325,6 @@
   opacity: 1;
 }
 
-.style-chip,
-.nebula-chip,
 .btn,
 .album-btn,
 .wish-chip,
@@ -342,8 +333,6 @@
 }
 
 .btn:hover,
-.style-chip:hover,
-.nebula-chip:hover,
 .drawer-close:hover,
 .playlist-ctrl-btn:hover,
 .photo-nav-btn:hover,
@@ -356,8 +345,6 @@
 }
 
 .btn:active,
-.style-chip:active,
-.nebula-chip:active,
 .playlist-ctrl-btn:active,
 .photo-nav-btn:active,
 .wish-chip:active,
@@ -365,10 +352,8 @@
   transform: scale(0.97);
 }
 
-/* Active chip/toggle mirrors iOS 26 selected pill: crisp neutral lift, no heavy gloss */
-.style-chip.is-active,
-.nebula-chip.is-active,
-.btn[aria-pressed="true"]:not(.btn-primary):not(#btn-quality):not(#btn-sfx) {
+/* Active toggle mirrors iOS 26 selected pill: crisp neutral lift, no heavy gloss */
+.btn[aria-pressed="true"]:not(.btn-primary) {
   background: var(--lg-inner-active);
   background-image: none;
   border-color: var(--lg-border-active);
@@ -378,8 +363,7 @@
 
 /* Primary Tinted Liquid Glass CTAs (flat translucent accent — zero Web 2.0 white dome) */
 .btn-primary,
-.hud-top-actions .btn.btn-primary,
-.drawer-hero-btn,
+.actions .btn.btn-primary,
 .playlist-ctrl-btn.is-primary {
   border-radius: 999px;
   background: color-mix(in srgb, var(--accent) 80%, transparent);
@@ -394,8 +378,7 @@
 }
 
 .btn-primary:hover,
-.hud-top-actions .btn.btn-primary:hover,
-.drawer-hero-btn:hover,
+.actions .btn.btn-primary:hover,
 .playlist-ctrl-btn.is-primary:hover {
   background: color-mix(in srgb, var(--accent-strong) 88%, transparent);
   border-color: rgba(255, 255, 255, 0.28);
@@ -403,7 +386,7 @@
 }
 
 /* Pressed camera toggle shifts to clear neutral Liquid Glass with accent text */
-.hud-top-actions .btn.btn-primary[aria-pressed="true"],
+.actions .btn.btn-primary[aria-pressed="true"],
 .btn-primary[aria-pressed="true"] {
   background: var(--lg-pill-bg);
   background-image: none;
@@ -552,6 +535,10 @@ body.is-eco .photo-controls::before {
   .btn,
   .style-chip,
   .nebula-chip,
+  .switch,
+  .switch-thumb,
+  .segmented-btn,
+  .drawer-feature,
   .drawer-tab,
   .playlist-ctrl-btn,
   .playlist-item-btn,

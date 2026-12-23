@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0d223d" />
   <link rel="icon" type="image/svg+xml" href="./src/assets/favicon.svg" />
   <link rel="apple-touch-icon" href="./src/assets/favicon.svg" />
@@ -27,8 +27,8 @@
     html,body{margin:0;height:100%;background:#120c08;color:#f9efe1;overflow:hidden;font-family:"Be Vietnam Pro",-apple-system,BlinkMacSystemFont,sans-serif}
     #canvas-container{position:fixed;inset:0}
   </style>
-  <link rel="stylesheet" href="./src/styles/main.css?v=orient3" />
-  <link rel="stylesheet" href="./src/styles/liquidGlass.css?v=orient1" />
+  <link rel="stylesheet" href="./src/styles/main.css?v=panel3" />
+  <link rel="stylesheet" href="./src/styles/liquidGlass.css?v=panel3" />
   <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js" defer></script>
 
   <script type="importmap">
@@ -116,12 +116,13 @@
 
     <div class="drawer-body">
       <div class="drawer-panel" id="panel-tree" data-panel="tree" role="tabpanel">
-        <button type="button" class="btn btn-primary btn-full drawer-hero-btn" id="btn-album" title="Thêm ảnh và chỉnh sửa lời chúc">
-          <span class="drawer-hero-left">
-            <span class="btn-icon" aria-hidden="true"><i data-lucide="images" class="ui-icon"></i></span>
-            <span class="btn-text">Ảnh &amp; Lời chúc</span>
+        <button type="button" class="drawer-feature" id="btn-album" title="Thêm ảnh và chỉnh sửa lời chúc">
+          <span class="drawer-feature-icon" aria-hidden="true"><i data-lucide="images" class="ui-icon"></i></span>
+          <span class="drawer-feature-copy">
+            <span class="drawer-feature-title">Ảnh &amp; Lời chúc</span>
+            <span class="drawer-feature-sub">Thêm ảnh, viết lời chúc mặt sau</span>
           </span>
-          <i data-lucide="chevron-right" class="ui-icon drawer-hero-arrow" aria-hidden="true"></i>
+          <i data-lucide="chevron-right" class="ui-icon drawer-feature-arrow" aria-hidden="true"></i>
         </button>
 
         <section class="drawer-section" aria-label="Phong cách cây thông">
@@ -129,53 +130,82 @@
           <div class="style-grid">
             <button type="button" class="style-chip is-active" data-style="cozy-polaroid" aria-pressed="true">
               <span class="swatch swatch-cozy" aria-hidden="true"></span>
-              <span>Ký Ức Ấm Áp</span>
+              <span class="style-chip-label">Ký Ức Ấm Áp</span>
             </button>
             <button type="button" class="style-chip" data-style="luxury-gold" aria-pressed="false">
               <span class="swatch swatch-gold" aria-hidden="true"></span>
-              <span>Hoàng Kim</span>
+              <span class="style-chip-label">Hoàng Kim</span>
             </button>
             <button type="button" class="style-chip" data-style="rose-crystal" aria-pressed="false">
               <span class="swatch swatch-rose" aria-hidden="true"></span>
-              <span>Thạch Anh Hồng</span>
+              <span class="style-chip-label">Thạch Anh Hồng</span>
             </button>
             <button type="button" class="style-chip" data-style="aurora-frost" aria-pressed="false">
               <span class="swatch swatch-aurora" aria-hidden="true"></span>
-              <span>Bắc Cực Quang</span>
+              <span class="style-chip-label">Bắc Cực Quang</span>
             </button>
           </div>
         </section>
 
         <section class="drawer-section" aria-label="Tinh vân và quỹ đạo">
           <h3 class="drawer-section-title">Tinh vân &amp; Quỹ đạo</h3>
-          <button type="button" class="btn btn-full" id="btn-mode" aria-pressed="false">
-            <span class="btn-icon" aria-hidden="true"><i data-lucide="sparkles" class="ui-icon"></i></span>
-            <span class="btn-text">Xòe tinh vân</span>
-          </button>
-          <div class="nebula-grid" role="group" aria-label="Chọn quỹ đạo tinh vân">
-            <button type="button" class="nebula-chip is-active" data-layout="sphere" aria-pressed="true"><i data-lucide="globe" class="ui-icon" aria-hidden="true"></i><span>Quả cầu</span></button>
-            <button type="button" class="nebula-chip" data-layout="galaxy" aria-pressed="false"><i data-lucide="sparkles" class="ui-icon" aria-hidden="true"></i><span>Thiên hà</span></button>
-            <button type="button" class="nebula-chip" data-layout="saturn" aria-pressed="false"><i data-lucide="orbit" class="ui-icon" aria-hidden="true"></i><span>Sao Thổ</span></button>
-            <button type="button" class="nebula-chip" data-layout="helix" aria-pressed="false"><i data-lucide="dna" class="ui-icon" aria-hidden="true"></i><span>Xoắn kép</span></button>
+          <div class="settings-card">
+            <div class="setting-row">
+              <span class="setting-glyph" aria-hidden="true"><i data-lucide="expand" class="ui-icon"></i></span>
+              <span class="setting-copy">
+                <span class="setting-label" id="mode-label">Xòe tinh vân</span>
+                <span class="setting-desc">Tách cây thành bầu trời sao</span>
+              </span>
+              <button type="button" class="switch" id="btn-mode" role="switch" aria-checked="false" aria-labelledby="mode-label" title="Xòe cây thông thành tinh vân / thu lại thành cây">
+                <span class="switch-thumb" aria-hidden="true"></span>
+              </button>
+            </div>
+            <div class="setting-orbit">
+              <span class="setting-sublabel" id="orbit-label">Quỹ đạo</span>
+              <div class="nebula-grid" role="group" aria-labelledby="orbit-label">
+                <button type="button" class="nebula-chip is-active" data-layout="sphere" aria-pressed="true"><i data-lucide="globe" class="ui-icon" aria-hidden="true"></i><span>Quả cầu</span></button>
+                <button type="button" class="nebula-chip" data-layout="galaxy" aria-pressed="false"><i data-lucide="sparkles" class="ui-icon" aria-hidden="true"></i><span>Thiên hà</span></button>
+                <button type="button" class="nebula-chip" data-layout="saturn" aria-pressed="false"><i data-lucide="orbit" class="ui-icon" aria-hidden="true"></i><span>Sao Thổ</span></button>
+                <button type="button" class="nebula-chip" data-layout="helix" aria-pressed="false"><i data-lucide="dna" class="ui-icon" aria-hidden="true"></i><span>Xoắn kép</span></button>
+              </div>
+            </div>
           </div>
         </section>
 
-        <section class="drawer-section" aria-label="Tùy chọn hiển thị và cài đặt">
+        <section class="drawer-section" aria-label="Hiển thị và cài đặt">
           <h3 class="drawer-section-title">Hiển thị &amp; Cài đặt</h3>
-          <div class="utility-grid">
-            <button type="button" class="btn" id="btn-carousel" aria-pressed="true" title="Hiện/ẩn vòng quay ngựa gỗ tuần lộc">
-              <span class="btn-icon" aria-hidden="true"><i data-lucide="ferris-wheel" class="ui-icon"></i></span>
-              <span class="btn-text">Ngựa gỗ</span>
-            </button>
-            <button type="button" class="btn" id="btn-quality" aria-pressed="false" title="Chuyển chế độ Đồ họa cao / Mượt nhẹ">
-              <span class="btn-icon" aria-hidden="true"><i data-lucide="sparkles" class="ui-icon"></i></span>
-              <span class="btn-text">Cao</span>
-            </button>
+          <div class="settings-card">
+            <div class="setting-row">
+              <span class="setting-glyph" aria-hidden="true"><i data-lucide="ferris-wheel" class="ui-icon"></i></span>
+              <span class="setting-copy">
+                <span class="setting-label" id="carousel-label">Vòng quay ngựa gỗ</span>
+                <span class="setting-desc">Tuần lộc Baroque trên đỉnh cây</span>
+              </span>
+              <button type="button" class="switch" id="btn-carousel" role="switch" aria-checked="true" aria-labelledby="carousel-label" title="Hiện/ẩn vòng quay ngựa gỗ tuần lộc">
+                <span class="switch-thumb" aria-hidden="true"></span>
+              </button>
+            </div>
+            <div class="setting-row">
+              <span class="setting-glyph" aria-hidden="true"><i data-lucide="gauge" class="ui-icon"></i></span>
+              <span class="setting-copy">
+                <span class="setting-label" id="quality-label">Chất lượng đồ họa</span>
+              </span>
+              <div class="segmented quality-segment" role="group" aria-labelledby="quality-label">
+                <button type="button" class="segmented-btn is-active" data-quality="high" aria-pressed="true">Cao</button>
+                <button type="button" class="segmented-btn" data-quality="eco" aria-pressed="false">Mượt</button>
+              </div>
+            </div>
+            <div class="setting-row">
+              <span class="setting-glyph" id="sfx-glyph" aria-hidden="true"><i data-lucide="bell-off" class="ui-icon"></i></span>
+              <span class="setting-copy">
+                <span class="setting-label" id="sfx-label">Tiếng cử chỉ</span>
+                <span class="setting-desc">Chuông phản hồi khi thao tác</span>
+              </span>
+              <button type="button" class="switch" id="btn-sfx" role="switch" aria-checked="false" aria-labelledby="sfx-label" title="Bật / tắt âm thanh chuông khi thao tác cử chỉ">
+                <span class="switch-thumb" aria-hidden="true"></span>
+              </button>
+            </div>
           </div>
-          <button type="button" class="btn btn-full drawer-setting-btn" id="btn-sfx" aria-pressed="false" title="Bật / tắt âm thanh chuông khi thao tác cử chỉ">
-            <span class="btn-icon" aria-hidden="true"><i data-lucide="bell-off" class="ui-icon"></i></span>
-            <span class="btn-text">Tiếng cử chỉ: Tắt</span>
-          </button>
         </section>
       </div>
 
@@ -311,8 +341,8 @@
       <div class="photo-date" id="photo-date"></div>
     </div>
     <button type="button" class="photo-nav-btn" id="btn-next-photo" aria-label="Ảnh tiếp theo"><i data-lucide="chevron-right" class="ui-icon" aria-hidden="true"></i></button>
-    <button type="button" class="photo-flip-btn" id="btn-flip-photo" aria-pressed="false" title="Lật xem lời chúc mặt sau (phím F)"><i data-lucide="refresh-cw" class="ui-icon" aria-hidden="true"></i><span class="btn-text">Lật thiệp</span></button>
-    <button type="button" class="photo-edit-btn" id="btn-edit-photo" title="Sửa tên, ngày và lời chúc"><i data-lucide="pencil" class="ui-icon" aria-hidden="true"></i><span class="btn-text">Sửa</span></button>
+    <button type="button" class="photo-flip-btn" id="btn-flip-photo" aria-pressed="false" aria-label="Lật xem lời chúc mặt sau" title="Lật xem lời chúc mặt sau (phím F)"><i data-lucide="refresh-cw" class="ui-icon" aria-hidden="true"></i><span class="btn-text">Lật thiệp</span></button>
+    <button type="button" class="photo-edit-btn" id="btn-edit-photo" aria-label="Sửa tên, ngày và lời chúc" title="Sửa tên, ngày và lời chúc"><i data-lucide="pencil" class="ui-icon" aria-hidden="true"></i><span class="btn-text">Sửa</span></button>
     <button type="button" class="photo-close-btn" id="btn-close-photo">Đóng</button>
   </div>
 
@@ -455,7 +485,7 @@
 
   <div class="toast-region" id="toast-region" aria-live="polite"></div>
 
-  <script type="module" src="./src/main.js?v=orient1"></script>
+  <script type="module" src="./src/main.js?v=panel3"></script>
   <script data-goatcounter="https://christmas-tree-3d.goatcounter.com/count"
           async src="//gc.zgo.at/count.js"></script>
 </body>

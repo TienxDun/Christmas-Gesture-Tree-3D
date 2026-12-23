@@ -39,6 +39,7 @@ const btnFullscreen = document.getElementById("btn-fullscreen");
 const btnMenu = document.getElementById("btn-menu");
 const btnMenuClose = document.getElementById("btn-menu-close");
 const controlDrawer = document.getElementById("control-drawer");
+const drawerBody = controlDrawer.querySelector(".drawer-body");
 const drawerTabs = Array.from(document.querySelectorAll(".drawer-tab"));
 const drawerPanels = Array.from(document.querySelectorAll(".drawer-panel"));
 const tabDotMusic = document.getElementById("tab-dot-music");
@@ -49,8 +50,9 @@ const albumModalEl = document.getElementById("album-modal");
 const btnMode = document.getElementById("btn-mode");
 const btnCarousel = document.getElementById("btn-carousel");
 const btnMusic = document.getElementById("btn-music");
-const btnQuality = document.getElementById("btn-quality");
+const qualityButtons = Array.from(document.querySelectorAll(".quality-segment [data-quality]"));
 const btnSfx = document.getElementById("btn-sfx");
+const sfxGlyph = document.getElementById("sfx-glyph");
 
 const playlistNowTitle = document.getElementById("playlist-now-title");
 const playlistNowSub = document.getElementById("playlist-now-sub");
@@ -106,11 +108,13 @@ function setActiveGesture(gestureKey, progress = 0) {
 
 function syncMenuSceneOffset() {
   if (typeof treeScene === "undefined") return;
-  const isOpen = !controlDrawer.hidden;
-  const inset =
-    isOpen && window.innerWidth > 720
-      ? Math.max(0, window.innerWidth - controlDrawer.getBoundingClientRect().left)
-      : 0;
+  let inset = 0;
+  if (!controlDrawer.hidden) {
+    const rect = controlDrawer.getBoundingClientRect();
+    if (rect.width > 0 && rect.left > window.innerWidth * 0.28) {
+      inset = Math.max(0, window.innerWidth - rect.left);
+    }
+  }
   treeScene.setRightPanelInset(inset);
 }
 
@@ -119,6 +123,7 @@ function toggleMenu(force) {
   controlDrawer.hidden = !nextOpen;
   btnMenu.setAttribute("aria-expanded", String(nextOpen));
   document.body.classList.toggle("is-menu-open", nextOpen);
+  if (nextOpen) drawerBody.scrollTop = 0;
   syncMenuSceneOffset();
 }
 
@@ -138,6 +143,7 @@ function setDrawerTab(tabId, persist = true) {
   drawerPanels.forEach((panel) => {
     panel.hidden = panel.dataset.panel !== tabId;
   });
+  drawerBody.scrollTop = 0;
   if (persist) {
     persistSettings({ drawerTab: tabId });
   }
@@ -224,9 +230,11 @@ function showToast(message, action = null) {
 function updateQualityButton(qualityMode) {
   const isEco = qualityMode === "eco";
   document.body.classList.toggle("is-eco", isEco);
-  btnQuality.setAttribute("aria-pressed", String(isEco));
-  setIcon(btnQuality.querySelector(".btn-icon"), isEco ? "zap" : "sparkles");
-  btnQuality.querySelector(".btn-text").textContent = isEco ? "Mượt" : "Cao";
+  qualityButtons.forEach((btn) => {
+    const active = btn.dataset.quality === qualityMode;
+    btn.classList.toggle("is-active", active);
+    btn.setAttribute("aria-pressed", String(active));
+  });
 }
 
 function syncMusicUi(playing) {
@@ -343,9 +351,8 @@ function renderPlaylist() {
 
 function syncSfxUi(enabled) {
   if (!btnSfx) return;
-  btnSfx.setAttribute("aria-pressed", String(enabled));
-  setIcon(btnSfx.querySelector(".btn-icon"), enabled ? "bell" : "bell-off");
-  btnSfx.querySelector(".btn-text").textContent = enabled ? "Tiếng cử chỉ: Bật" : "Tiếng cử chỉ: Tắt";
+  btnSfx.setAttribute("aria-checked", String(enabled));
+  setIcon(sfxGlyph, enabled ? "bell" : "bell-off");
 }
 
 let hasMounted = false;
@@ -410,7 +417,7 @@ function toggleMusicState() {
 
 function toggleCarouselState() {
   const visible = treeScene.toggleCarousel();
-  btnCarousel.setAttribute("aria-pressed", String(visible));
+  btnCarousel.setAttribute("aria-checked", String(visible));
   persistSettings({ carouselVisible: visible });
   showToast(visible ? "Đã hiện vòng quay ngựa gỗ" : "Đã ẩn vòng quay ngựa gỗ");
 }
@@ -481,8 +488,7 @@ const treeScene = new TreeScene(container, {
   },
   onModeChange: (mode) => {
     const isNebula = mode === "nebula";
-    btnMode.setAttribute("aria-pressed", String(isNebula));
-    btnMode.querySelector(".btn-text").textContent = isNebula ? "Thu cây thông" : "Xòe tinh vân";
+    btnMode.setAttribute("aria-checked", String(isNebula));
     if (handTracker) {
       handTracker.syncMode(mode);
     }
@@ -520,7 +526,7 @@ const treeScene = new TreeScene(container, {
 if (!userSettings.carouselVisible && treeScene.carousel) {
   treeScene.carousel.setVisible(false);
 }
-btnCarousel.setAttribute("aria-pressed", String(userSettings.carouselVisible));
+btnCarousel.setAttribute("aria-checked", String(userSettings.carouselVisible));
 if (userSettings.mode === "nebula") {
   treeScene.setMode("nebula");
 }
@@ -750,11 +756,14 @@ if (youtubeAddForm && youtubeUrlInput && btnAddYoutube) {
   });
 }
 
-// Quality mode toggle (High <-> Eco)
-btnQuality.addEventListener("click", () => {
-  const next = treeScene.qualityMode === "high" ? "eco" : "high";
-  treeScene.setQualityMode(next, false);
-  showToast(next === "eco" ? "Chế độ Mượt (tối ưu GPU)" : "Chế độ Đồ họa cao");
+// Quality mode selector (Cao <-> Mượt)
+qualityButtons.forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const next = btn.dataset.quality;
+    if (treeScene.qualityMode === next) return;
+    treeScene.setQualityMode(next, false);
+    showToast(next === "eco" ? "Chế độ Mượt (tối ưu GPU)" : "Chế độ Đồ họa cao");
+  });
 });
 
 // Gesture/action bell chime toggle (persisted in localStorage)
