@@ -163,7 +163,7 @@ function drawFiltered(ctx, shot, x, y, w, h, filter) {
 
 /* ---------------- paper & ornaments ---------------- */
 
-function paintPaper(ctx, W, H, theme) {
+function paintPaper(ctx, W, H, theme, options = {}) {
   const dark = luminance(theme.bg[0]) < 0.5;
   const base = ctx.createLinearGradient(0, 0, W * 0.35, H);
   base.addColorStop(0, theme.bg[0]);
@@ -183,7 +183,7 @@ function paintPaper(ctx, W, H, theme) {
   ctx.fillStyle = wash2;
   ctx.fillRect(0, 0, W, H);
 
-  paintPattern(ctx, W, H, theme);
+  if (!options.skipPattern) paintPattern(ctx, W, H, theme);
 
   const rnd = mulberry32(W * 31 + H);
   const count = Math.round((W * H) / 260);
@@ -427,21 +427,7 @@ function paintClouds(ctx, W, H, theme) {
   }
 }
 
-function paintFilmStripBackdrop(ctx, W, H, theme, layout) {
-  const base = ctx.createLinearGradient(0, 0, 0, H);
-  base.addColorStop(0, theme.bg[0]);
-  base.addColorStop(1, theme.bg[1]);
-  ctx.fillStyle = base;
-  ctx.fillRect(0, 0, W, H);
-
-  const sheen = ctx.createLinearGradient(0, 0, 0, H);
-  sheen.addColorStop(0, "rgba(255,255,255,0.07)");
-  sheen.addColorStop(0.18, "rgba(255,255,255,0)");
-  sheen.addColorStop(0.82, "rgba(0,0,0,0)");
-  sheen.addColorStop(1, "rgba(0,0,0,0.25)");
-  ctx.fillStyle = sheen;
-  ctx.fillRect(0, 0, W, H);
-
+function paintFilmStripChrome(ctx, W, H, theme, layout) {
   const holeW = 22;
   const holeH = 34;
   const pitch = 48;
@@ -1225,7 +1211,9 @@ export function renderPhotobooth(canvas, opts = {}) {
   ctx.clearRect(0, 0, W, H);
 
   if (layout.film) {
-    paintFilmStripBackdrop(ctx, layout.width, layout.height, theme, layout);
+    paintPaper(ctx, layout.width, layout.height, theme, { skipPattern: theme.pattern === "film" });
+    paintScatter(ctx, layout.width, layout.height, theme);
+    paintFilmStripChrome(ctx, layout.width, layout.height, theme, layout);
   } else {
     paintPaper(ctx, layout.width, layout.height, theme);
     paintFrame(ctx, layout.width, layout.height, theme);
