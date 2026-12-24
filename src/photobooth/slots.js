@@ -7,6 +7,20 @@ export const SHOT_COUNT_OPTIONS = Array.from(
   (_, i) => MIN_SHOTS + i * 2
 );
 
+export const COUNTDOWN_OPTIONS = [3, 5, 10];
+export const DEFAULT_COUNTDOWN_SEC = 3;
+
+export function clampCountdownSec(value, fallback = DEFAULT_COUNTDOWN_SEC) {
+  const n = Number(value);
+  if (Number.isFinite(n) && n > 0) {
+    return COUNTDOWN_OPTIONS.reduce((best, sec) =>
+      Math.abs(sec - n) < Math.abs(best - n) ? sec : best
+    );
+  }
+  const fb = Number(fallback);
+  return COUNTDOWN_OPTIONS.includes(fb) ? fb : DEFAULT_COUNTDOWN_SEC;
+}
+
 function snapShotCount(value) {
   const n = Number(value);
   if (!Number.isFinite(n)) return null;

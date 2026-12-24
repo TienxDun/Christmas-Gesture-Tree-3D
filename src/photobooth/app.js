@@ -15,12 +15,15 @@ import { initOrientationGuard } from "../orientationGuard.js?v=orient2";
 import {
   SHOT_COUNT_OPTIONS,
   MAX_SHOTS,
+  COUNTDOWN_OPTIONS,
+  DEFAULT_COUNTDOWN_SEC,
   clampShotCount,
+  clampCountdownSec,
   prefixSlots,
   autoFillSlots,
   resizeSlots,
   slotNumberForPhoto,
-} from "./slots.js?v=pb24";
+} from "./slots.js?v=pb25";
 
 // Safari iOS bỏ qua user-scalable=no trong viewport nên phải chặn pinch-zoom bằng gesture events
 document.addEventListener("gesturestart", (e) => e.preventDefault());
@@ -46,7 +49,6 @@ const els = {
   preview: $("pb-preview"),
   viewfinder: $("pb-viewfinder"),
   guides: $("pb-guides"),
-  previewChip: $("pb-preview-chip"),
   zoomBtn: $("pb-zoom-btn"),
   countdown: $("pb-countdown"),
   flash: $("pb-flash"),
@@ -67,6 +69,7 @@ const els = {
   themes: $("pb-themes"),
   filters: $("pb-filters"),
   shotCount: $("pb-shot-count"),
+  countdownOptions: $("pb-countdown-options"),
   caption: $("pb-caption"),
   dateToggle: $("pb-date-toggle"),
   review: $("pb-review"),
@@ -79,7 +82,6 @@ const els = {
   albumCount: $("pb-album-count"),
   downloadBtn: $("pb-download"),
   shareBtn: $("pb-share"),
-  resetBtn: $("pb-reset"),
   toast: $("pb-toast"),
   lightbox: $("pb-lightbox"),
   lightboxStage: $("pb-lightbox-stage"),
@@ -106,6 +108,7 @@ const state = {
   caption: DEFAULT_CAPTION,
   showDate: true,
   shotCount: 4,
+  countdownSec: DEFAULT_COUNTDOWN_SEC,
   sessionShots: [],
   selectedSlot: 0,
   shots: [],
@@ -286,6 +289,7 @@ async function persistSession() {
     caption: state.caption,
     showDate: state.showDate,
     shotCount: state.shotCount,
+    countdownSec: state.countdownSec,
     selectedSlot: state.selectedSlot,
     slots: state.shots.map((photo) => (photo ? photos.indexOf(photo) : -1)),
     photos: null,
@@ -320,6 +324,7 @@ async function restoreSession() {
   state.caption = typeof record.caption === "string" ? record.caption.slice(0, 28) : DEFAULT_CAPTION;
   state.showDate = record.showDate !== false;
   state.shotCount = clampShotCount(record.shotCount);
+  state.countdownSec = clampCountdownSec(record.countdownSec);
   state.sessionShots = photos;
   state.selectedSlot = Math.max(0, Math.min(Number(record.selectedSlot) || 0, req - 1));
   if (record.mode === "review") {
@@ -579,9 +584,33 @@ function buildShotCountOptions() {
   );
 }
 
+function buildCountdownOptions() {
+  els.countdownOptions.replaceChildren(
+    ...COUNTDOWN_OPTIONS.map((sec) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "pb-count-chip";
+      btn.dataset.sec = String(sec);
+      btn.setAttribute("role", "radio");
+      btn.setAttribute("aria-label", `${sec} giây`);
+      btn.textContent = `${sec}s`;
+      btn.addEventListener("click", () => setCountdownSec(sec));
+      return btn;
+    })
+  );
+}
+
 function setShotCount(count) {
   if (state.counting) return;
   state.shotCount = clampShotCount(count);
+  syncOptionStates();
+  syncUI();
+  scheduleSave();
+}
+
+function setCountdownSec(sec) {
+  if (state.counting) return;
+  state.countdownSec = clampCountdownSec(sec);
   syncOptionStates();
   syncUI();
   scheduleSave();
@@ -605,6 +634,11 @@ function syncOptionStates() {
   });
   els.shotCount.querySelectorAll(".pb-count-chip").forEach((btn) => {
     const on = Number(btn.dataset.count) === state.shotCount;
+    btn.classList.toggle("is-active", on);
+    btn.setAttribute("aria-checked", String(on));
+  });
+  els.countdownOptions.querySelectorAll(".pb-count-chip").forEach((btn) => {
+    const on = Number(btn.dataset.sec) === state.countdownSec;
     btn.classList.toggle("is-active", on);
     btn.setAttribute("aria-checked", String(on));
   });
@@ -1536,14 +1570,15 @@ async function runCaptureSequence({ count, append = false } = {}) {
     els.poseChip.hidden = false;
     els.poseChip.textContent =
       total > 1 ? `Ảnh ${k + 1}/${total}` : append ? "Chuẩn bị chụp thêm" : "Chuẩn bị tạo dáng";
-    for (const n of [3, 2, 1]) {
+    const sec = clampCountdownSec(state.countdownSec);
+    for (let n = sec; n >= 1; n -= 1) {
       if (state.cancelRequested) {
         cancelled = true;
         break;
       }
       showCountdown(String(n));
       playTick(n === 1);
-      await wait(760);
+      await wait(1000);
     }
     hideCountdown();
     if (cancelled || state.cancelRequested) {
@@ -1806,7 +1841,6 @@ function syncCameraToggleUi() {
 function syncUI() {
   const layout = getLayoutById(state.layoutId);
   const req = layout.shots;
-  const filled = state.shots.filter(Boolean).length;
   const uploaded = state.sessionShots.length;
   const hasStream = Boolean(state.stream);
 
@@ -1821,7 +1855,6 @@ function syncUI() {
   els.viewfinder.dataset.mode = vf;
   els.viewfinder.dataset.layout = state.layoutId;
   els.guides.hidden = vf !== "live";
-  els.previewChip.hidden = vf !== "preview";
   els.zoomBtn.hidden = vf !== "preview";
   els.stateOverlay.hidden = !(vf === "loading" || vf === "error" || vf === "off");
   els.stateCamera.hidden = vf !== "off";
@@ -1846,8 +1879,6 @@ function syncUI() {
   els.shell.classList.toggle("is-review", state.mode === "review");
   els.shell.classList.toggle("is-error", vf === "error");
   els.shell.classList.toggle("is-camera-off", vf === "off");
-  els.resetBtn.disabled =
-    state.counting || (state.mode === "live" && uploaded === 0 && filled === 0);
   els.review.hidden = state.mode !== "review";
   els.cancelBtn.hidden = !state.counting;
   if (!state.counting) els.poseChip.hidden = true;
@@ -1876,7 +1907,7 @@ function syncUI() {
     }
   } else {
     els.shootLabel.textContent = `Chụp ${state.shotCount} ảnh`;
-    els.shootSub.textContent = "Đếm ngược 3 · 2 · 1 rồi chụp liên tiếp";
+    els.shootSub.textContent = `Đếm ngược ${state.countdownSec} giây rồi chụp liên tiếp`;
   }
   syncCameraToggleUi();
 
@@ -2132,6 +2163,7 @@ function init() {
   buildThemeOptions();
   buildFilterOptions();
   buildShotCountOptions();
+  buildCountdownOptions();
   syncOptionStates();
   els.caption.value = state.caption;
 
@@ -2155,7 +2187,6 @@ function init() {
   els.cancelBtn.addEventListener("click", () => {
     if (state.counting) state.cancelRequested = true;
   });
-  els.resetBtn.addEventListener("click", resetAll);
   els.downloadBtn.addEventListener("click", onDownload);
   els.shareBtn.addEventListener("click", onShare);
   els.addShot.addEventListener("click", onAddShot);

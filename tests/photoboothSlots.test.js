@@ -5,7 +5,10 @@ import {
   MIN_SHOTS,
   MAX_SHOTS,
   SHOT_COUNT_OPTIONS,
+  COUNTDOWN_OPTIONS,
+  DEFAULT_COUNTDOWN_SEC,
   clampShotCount,
+  clampCountdownSec,
   prefixSlots,
   autoFillSlots,
   resizeSlots,
@@ -57,6 +60,24 @@ test("resizeSlots keeps existing assignments and fills new slots from the pool",
 
   const duplicatePool = resizeSlots([A, B], 4, [A, B], { fill: true });
   assert.deepEqual(duplicatePool, [A, B, A, B]);
+});
+
+test("countdown options are 3, 5, 10 seconds and values snap to nearest option", () => {
+  assert.deepEqual(COUNTDOWN_OPTIONS, [3, 5, 10]);
+  assert.equal(DEFAULT_COUNTDOWN_SEC, 3);
+  assert.equal(clampCountdownSec(3), 3);
+  assert.equal(clampCountdownSec(5), 5);
+  assert.equal(clampCountdownSec(10), 10);
+  assert.equal(clampCountdownSec("5"), 5);
+  assert.equal(clampCountdownSec(1), 3);
+  assert.equal(clampCountdownSec(4), 3);
+  assert.equal(clampCountdownSec(4.4), 5);
+  assert.equal(clampCountdownSec(8), 10);
+  assert.equal(clampCountdownSec(99), 10);
+  assert.equal(clampCountdownSec(undefined), 3);
+  assert.equal(clampCountdownSec("abc"), 3);
+  assert.equal(clampCountdownSec(undefined, 5), 5);
+  assert.equal(clampCountdownSec(undefined, 9), 3);
 });
 
 test("slotNumberForPhoto reports 1-based slot positions", () => {
