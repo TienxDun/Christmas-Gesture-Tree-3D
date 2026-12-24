@@ -7,14 +7,15 @@ import {
   isInvitationStyle,
   normalizeInvitation,
 } from "./invitation.js?v=inv1";
-import { createInviteCard } from "./inviteCard.js?v=inv1";
+import { createInviteCard } from "./inviteCard.js?v=inv5";
 import { refreshIcons } from "./icons.js?v=lucide1";
 
 export class InviteComposer {
-  constructor({ modalEl, onSubmit, onNotify }) {
+  constructor({ modalEl, onSubmit, onNotify, onPreview }) {
     this.modalEl = modalEl;
     this.onSubmit = onSubmit;
     this.onNotify = onNotify || (() => {});
+    this.onPreview = onPreview || (() => {});
     this.form = modalEl.querySelector("#invite-form");
     this.stylesEl = modalEl.querySelector("#invite-styles");
     this.previewSlot = modalEl.querySelector("#invite-preview-card");
@@ -27,6 +28,7 @@ export class InviteComposer {
     this.statusEl = modalEl.querySelector("#invite-status");
     this.btnSubmit = modalEl.querySelector("#btn-invite-submit");
     this.btnSubmitLabel = modalEl.querySelector("#btn-invite-submit-label");
+    this.btnPreview = modalEl.querySelector("#btn-invite-preview");
     this.btnClose = modalEl.querySelector("#btn-invite-close");
     this.btnCancel = modalEl.querySelector("#btn-invite-cancel");
     this.returnFocus = null;
@@ -86,10 +88,7 @@ export class InviteComposer {
       const name = document.createElement("span");
       name.className = "inv-style-name";
       name.textContent = style.name;
-      const note = document.createElement("span");
-      note.className = "inv-style-note";
-      note.textContent = style.note;
-      copy.append(name, note);
+      copy.append(name);
 
       btn.append(thumb, copy);
       btn.addEventListener("click", () => {
@@ -101,6 +100,12 @@ export class InviteComposer {
     });
     this.styleButtons = options;
     this.stylesEl.replaceChildren(...options);
+  }
+
+  focusPreview() {
+    if (this.btnPreview && this.isOpen()) {
+      this.btnPreview.focus({ preventScroll: true });
+    }
   }
 
   _syncStyleButtons() {
@@ -138,6 +143,12 @@ export class InviteComposer {
     });
     this.btnClose.addEventListener("click", () => this.close());
     this.btnCancel.addEventListener("click", () => this.close());
+    if (this.btnPreview) {
+      this.btnPreview.addEventListener("click", () => {
+        if (this.busy) return;
+        this.onPreview(this._currentInvitation());
+      });
+    }
     for (const input of [this.inputTo, this.inputTitle, this.inputMessage, this.inputFrom]) {
       input.addEventListener("input", () => {
         this.statusEl.textContent = "";
@@ -167,6 +178,7 @@ export class InviteComposer {
     this.btnSubmit.disabled = busy;
     this.btnCancel.disabled = busy;
     this.btnClose.disabled = busy;
+    if (this.btnPreview) this.btnPreview.disabled = busy;
     this.btnSubmit.classList.toggle("is-busy", busy);
     this.btnSubmit.setAttribute("aria-busy", String(busy));
     if (this.btnSubmitLabel) {

@@ -1,6 +1,6 @@
 // Pure helpers for share links: photo URL validation, compact payload encoding, hash parsing.
 
-import { sanitizeMemory } from "./memoryStore.js?v=album1";
+import { sanitizeMemory } from "./memoryStore.js?v=album2";
 import { SHARE_UPLOAD_ENDPOINT } from "./shareConfig.js?v=share5";
 import { normalizeInvitation } from "./invitation.js?v=inv1";
 

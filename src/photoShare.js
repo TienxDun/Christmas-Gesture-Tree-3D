@@ -1,6 +1,6 @@
 // Browser I/O for photo sharing: upload through the Worker and load shared photos back.
 
-import { isShareImageUrl, decodeShareRecord, SHARE_CODE_RE, MAX_SHARE_PHOTOS } from "./shareCodec.js?v=share6";
+import { isShareImageUrl, decodeShareRecord, SHARE_CODE_RE, MAX_SHARE_PHOTOS } from "./shareCodec.js?v=share8";
 import { SHARE_UPLOAD_ENDPOINT } from "./shareConfig.js?v=share5";
 import { normalizeInvitation } from "./invitation.js?v=inv1";
 

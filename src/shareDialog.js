@@ -1,15 +1,13 @@
 // Small dialog that presents a share link with copy / native share actions.
 
 import { refreshIcons, setIcon } from "./icons.js?v=lucide1";
-import qrcode from "./vendor/qrcode-generator.js?v=qr1";
-
-const QR_CANVAS_SIZE = 512;
-const QR_QUIET_ZONE = 4;
+import { renderShareCard, loadShareCardFonts } from "./shareQrCard.js?v=card1";
 
 export class ShareDialog {
   constructor({ modalEl, onNotify }) {
     this.modalEl = modalEl;
     this.onNotify = onNotify || (() => {});
+    this.dialogEl = modalEl.querySelector(".share-dialog");
     this.linkInput = modalEl.querySelector("#share-link-input");
     this.copyStrip = modalEl.querySelector("#share-link-copy");
     this.iconEl = modalEl.querySelector("#share-link-icon");
@@ -80,41 +78,16 @@ export class ShareDialog {
 
   _renderQr(link) {
     if (!this.qrBlock || !this.qrCanvas) return;
-    let qr;
-    try {
-      qr = qrcode(0, "M");
-      qr.addData(link);
-      qr.make();
-    } catch {
-      this.qrBlock.hidden = true;
-      return;
-    }
-    const count = qr.getModuleCount();
-    const total = count + QR_QUIET_ZONE * 2;
-    const cell = Math.max(1, Math.floor(QR_CANVAS_SIZE / total));
-    const px = cell * total;
-    this.qrCanvas.width = px;
-    this.qrCanvas.height = px;
-    const ctx = this.qrCanvas.getContext("2d");
-    if (!ctx) {
-      this.qrBlock.hidden = true;
-      return;
-    }
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(0, 0, px, px);
-    ctx.fillStyle = "#0a1524";
-    for (let row = 0; row < count; row += 1) {
-      for (let col = 0; col < count; col += 1) {
-        if (!qr.isDark(row, col)) continue;
-        ctx.fillRect(
-          (col + QR_QUIET_ZONE) * cell,
-          (row + QR_QUIET_ZONE) * cell,
-          cell,
-          cell
-        );
-      }
-    }
-    this.qrBlock.hidden = false;
+    const ok = renderShareCard(this.qrCanvas, link);
+    this.qrBlock.hidden = !ok;
+    if (this.dialogEl) this.dialogEl.classList.toggle("has-qr", ok);
+    if (!ok) return;
+    loadShareCardFonts().then((redraw) => {
+      if (!redraw || !this.isOpen() || this.link !== link) return;
+      const again = renderShareCard(this.qrCanvas, link);
+      this.qrBlock.hidden = !again;
+      if (this.dialogEl) this.dialogEl.classList.toggle("has-qr", again);
+    });
   }
 
   _downloadQr() {
@@ -123,13 +96,13 @@ export class ShareDialog {
       const dataUrl = this.qrCanvas.toDataURL("image/png");
       const anchor = document.createElement("a");
       anchor.href = dataUrl;
-      anchor.download = "ma-qr-cay-thong.png";
+      anchor.download = "thiep-qr-cay-thong.png";
       document.body.appendChild(anchor);
       anchor.click();
       anchor.remove();
-      this.onNotify("Đã tải mã QR về máy");
+      this.onNotify("Đã tải thiệp Giáng sinh về máy");
     } catch {
-      this.onNotify("Chưa tải được mã QR — bạn chụp màn hình mã nhé.");
+      this.onNotify("Chưa tải được thiệp — bạn chụp màn hình mã nhé.");
     }
   }
 

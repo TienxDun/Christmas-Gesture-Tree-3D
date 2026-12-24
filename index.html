@@ -12,24 +12,27 @@
   <link rel="preconnect" href="https://unpkg.com" crossorigin />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,700&display=swap"
     rel="stylesheet"
     media="print"
     onload="this.media='all'"
   />
   <noscript>
     <link
-      href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,700&display=swap"
       rel="stylesheet"
     />
   </noscript>
   <style>
     html,body{margin:0;height:100%;background:#120c08;color:#f9efe1;overflow:hidden;font-family:"Be Vietnam Pro",-apple-system,BlinkMacSystemFont,sans-serif}
     #canvas-container{position:fixed;inset:0}
+    .page-fade{position:fixed;inset:0;z-index:9999;background:#120c08;opacity:0;pointer-events:none;transition:opacity .28s ease}
+    .page-fade.is-cover,.page-fade.is-active{opacity:1;pointer-events:auto}
+    @media (prefers-reduced-motion: reduce){.page-fade{transition:none}}
   </style>
-  <link rel="stylesheet" href="./src/styles/main.css?v=share12" />
+  <link rel="stylesheet" href="./src/styles/main.css?v=share17" />
   <link rel="stylesheet" href="./src/styles/liquidGlass.css?v=share5" />
-  <link rel="stylesheet" href="./src/styles/invitation.css?v=inv1" />
+  <link rel="stylesheet" href="./src/styles/invitation.css?v=inv22" />
   <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js" defer></script>
 
   <script type="importmap">
@@ -43,6 +46,7 @@
   </script>
 </head>
 <body data-theme="cozy-polaroid">
+  <div class="page-fade" id="page-fade" aria-hidden="true"></div>
   <div class="app-loader" id="app-loader" role="status" aria-live="polite" aria-label="Đang tải Cây Thông Ký Ức">
     <div class="app-loader-snow" aria-hidden="true">
       <span></span><span></span><span></span><span></span><span></span>
@@ -521,15 +525,17 @@
   </button>
 
   <div class="share-banner" id="share-banner" hidden>
-    <div class="share-banner-actions">
-      <button type="button" class="share-banner-btn" id="btn-share-exit">Tạo cây của bạn</button>
-      <button type="button" class="share-banner-btn share-banner-btn-ghost" id="btn-share-reopen" hidden>
-        <i data-lucide="mail-open" class="ui-icon" aria-hidden="true"></i><span>Xem lại thiệp</span>
-      </button>
-    </div>
     <div class="share-banner-pill">
       <i data-lucide="gift" class="ui-icon" aria-hidden="true"></i>
       <span class="share-banner-text" id="share-banner-text">Cây thông được chia sẻ</span>
+    </div>
+    <div class="share-banner-actions">
+      <button type="button" class="share-banner-btn" id="btn-share-exit">
+        <i data-lucide="sparkles" class="ui-icon" aria-hidden="true"></i><span>Tạo cây của bạn</span>
+      </button>
+      <button type="button" class="share-banner-btn share-banner-btn-ghost" id="btn-share-reopen" hidden>
+        <i data-lucide="mail-open" class="ui-icon" aria-hidden="true"></i><span>Xem lại thiệp</span>
+      </button>
     </div>
   </div>
 
@@ -551,15 +557,11 @@
         <button type="button" class="btn btn-primary share-native-btn" id="btn-share-native" hidden><i data-lucide="share-2" class="ui-icon" aria-hidden="true"></i><span>Chia sẻ</span></button>
       </div>
       <div class="share-qr" id="share-qr" hidden>
-        <div class="share-qr-head">
-          <p class="share-qr-title">Quét mã QR để mở nhanh</p>
-          <button type="button" class="share-qr-btn" id="btn-share-qr-download"><i data-lucide="download" class="ui-icon" aria-hidden="true"></i><span>Tải mã QR</span></button>
-        </div>
+        <p class="share-qr-title">Quét mã QR để mở nhanh</p>
         <div class="share-qr-body">
-          <div class="share-qr-frame">
-            <canvas id="share-qr-canvas" class="share-qr-canvas" width="512" height="512" role="img" aria-label="Mã QR của link chia sẻ"></canvas>
-          </div>
+          <canvas id="share-qr-canvas" class="share-qr-canvas" width="640" height="960" role="img" aria-label="Thiệp Giáng sinh kèm mã QR của link chia sẻ"></canvas>
         </div>
+        <button type="button" class="share-qr-btn" id="btn-share-qr-download"><i data-lucide="download" class="ui-icon" aria-hidden="true"></i><span>Tải thiệp</span></button>
       </div>
       <div class="share-footer">
         <span class="share-status" id="share-status" role="status"></span>
@@ -570,10 +572,7 @@
   <div class="inv-comp-backdrop" id="invite-modal" role="dialog" aria-modal="true" aria-labelledby="invite-modal-title" hidden>
     <div class="inv-comp">
       <header class="inv-comp-head">
-        <div>
-          <h2 id="invite-modal-title">Thiệp mời Giáng sinh</h2>
-          <p class="inv-comp-sub">Viết lời mời, chọn kiểu thiệp — người nhận mở link sẽ thấy phong bì mở ra trước cây thông.</p>
-        </div>
+        <h2 id="invite-modal-title">Thiệp mời Giáng sinh</h2>
         <button type="button" class="drawer-close" id="btn-invite-close" aria-label="Đóng thiệp mời"><i data-lucide="x" class="ui-icon" aria-hidden="true"></i></button>
       </header>
       <div class="inv-comp-body">
@@ -594,7 +593,10 @@
               </div>
             </div>
           </div>
-          <p class="inv-preview-caption">Xem trước thiệp</p>
+          <button type="button" class="inv-preview-btn" id="btn-invite-preview">
+            <i data-lucide="eye" class="ui-icon" aria-hidden="true"></i>
+            <span>Xem thử</span>
+          </button>
         </div>
         <form class="inv-comp-form" id="invite-form" novalidate>
           <div class="inv-style-block">
@@ -620,21 +622,22 @@
             <span>Ký tên</span>
             <input class="inv-input" type="text" id="invite-from" maxlength="24" autocomplete="off" placeholder="Tên của bạn" />
           </label>
-          <div class="inv-comp-foot">
-            <span class="inv-comp-status" id="invite-status" role="status"></span>
-            <button type="button" class="btn" id="btn-invite-cancel">Huỷ</button>
-            <button type="submit" class="btn btn-primary" id="btn-invite-submit">
-              <i data-lucide="share-2" class="ui-icon" aria-hidden="true"></i>
-              <span id="btn-invite-submit-label">Tạo link &amp; gửi thiệp</span>
-            </button>
-          </div>
         </form>
+      </div>
+      <div class="inv-comp-foot">
+        <span class="inv-comp-status" id="invite-status" role="status"></span>
+        <button type="button" class="btn" id="btn-invite-cancel">Huỷ</button>
+        <button type="submit" class="btn btn-primary" id="btn-invite-submit" form="invite-form">
+          <i data-lucide="share-2" class="ui-icon" aria-hidden="true"></i>
+          <span id="btn-invite-submit-label">Tạo link &amp; gửi thiệp</span>
+        </button>
       </div>
     </div>
   </div>
 
   <div class="invite-stage" id="invite-stage" data-style="velvet" hidden aria-hidden="true">
     <div class="invite-backdrop" aria-hidden="true"></div>
+    <div class="invite-snow" id="invite-snow" aria-hidden="true"></div>
     <button type="button" class="invite-mute" id="invite-mute" aria-pressed="false" aria-label="Tắt nhạc hộp" title="Tắt nhạc hộp">
       <i data-lucide="volume-2" class="ui-icon" aria-hidden="true"></i>
     </button>
@@ -654,9 +657,9 @@
       <p class="invite-tap-hint" id="invite-tap-hint">Chạm vào phong bì để mở thiệp</p>
     </div>
     <div class="invite-after" id="invite-after" hidden>
-      <button type="button" class="invite-open-tree" id="btn-invite-open-tree">
-        <span>Mở cây thông ký ức</span>
-        <i data-lucide="arrow-right" class="ui-icon" aria-hidden="true"></i>
+      <button type="button" class="invite-open-tree" id="btn-invite-preview-back">
+        <i data-lucide="arrow-left" class="ui-icon" aria-hidden="true"></i>
+        <span>Quay lại chỉnh thiệp</span>
       </button>
     </div>
   </div>
@@ -702,7 +705,7 @@
 
   <div class="toast-region" id="toast-region" aria-live="polite"></div>
 
-  <script type="module" src="./src/main.js?v=invite1"></script>
+  <script type="module" src="./src/main.js?v=invite17"></script>
   <script data-goatcounter="https://christmas-tree-3d.goatcounter.com/count"
           async src="//gc.zgo.at/count.js"></script>
 </body>

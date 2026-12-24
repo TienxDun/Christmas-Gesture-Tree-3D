@@ -6,7 +6,7 @@ import {
   MAX_WISH_LEN,
   formatDateInputToDisplay,
   parseDisplayDateToInput,
-} from "./memoryStore.js?v=album1";
+} from "./memoryStore.js?v=album2";
 
 export class AlbumModal {
   constructor({

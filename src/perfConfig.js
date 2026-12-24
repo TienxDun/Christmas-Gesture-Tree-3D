@@ -14,7 +14,7 @@ export const QUALITY_PROFILES = Object.freeze({
   }),
   eco: Object.freeze({
     id: "eco",
-    dprCap: 1.0,
+    dprCap: 1.5,
     bloom: false,
     pmrem: false,
     treeParticles: 2400,

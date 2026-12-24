@@ -12,6 +12,7 @@ import {
 import { renderPhotobooth, renderThumbnail, ensurePhotoboothFonts } from "./render.js?v=pb23";
 import { detectContentRect } from "./crop.js";
 import { initOrientationGuard } from "../orientationGuard.js?v=orient2";
+import { initPageTransition } from "../pageTransition.js?v=pt3";
 import {
   SHOT_COUNT_OPTIONS,
   MAX_SHOTS,
@@ -2159,6 +2160,7 @@ function openFilePicker() {
 }
 
 function init() {
+  initPageTransition();
   buildLayoutOptions();
   buildThemeOptions();
   buildFilterOptions();

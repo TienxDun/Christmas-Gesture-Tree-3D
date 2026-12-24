@@ -6,7 +6,7 @@ import {
   createCardBackCanvas,
   invalidateMemoryCache,
 } from "./photoGenerator.js?v=album1";
-import { CarouselRing } from "./carouselBuilder.js?v=carousel3";
+import { CarouselRing } from "./carouselBuilder.js?v=carousel4";
 import {
   fillParticleNebulaPositions,
   fillRibbonNebulaPositions,
@@ -15,7 +15,7 @@ import {
   computePhotoNebulaTransforms,
 } from "./nebulaLayouts.js?v=heart2";
 import { Backdrop } from "./backdrop.js?v=perf1";
-import { getQualityProfile } from "./perfConfig.js?v=perf1";
+import { getQualityProfile } from "./perfConfig.js?v=perf2";
 
 const TREE_PARTICLE_COUNT = 5800;
 const TREE_PARTICLE_ECO = 2400;
@@ -32,6 +32,26 @@ const TREE_HEIGHT = 7.4;
 const TREE_RADIUS = 3.05;
 const STAGE_Y = -TREE_HEIGHT * 0.5 - 0.12;
 
+const BUILD_FRONT_START = -0.2;
+const BUILD_FRONT_END = 1.35;
+const BUILD_SWEEP_DURATION = 2.25;
+const BUILD_PHOTO_POP = 0.65;
+const BUILD_GIFT_POP = 0.5;
+const BUILD_STAR_START = 2.05;
+const BUILD_STAR_POP = 0.75;
+const BUILD_CAROUSEL_START = 1.85;
+const BUILD_CAROUSEL_DURATION = 0.8;
+const BUILD_DURATION = 3.05;
+
+const clamp01 = (value) => (value < 0 ? 0 : value > 1 ? 1 : value);
+const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
+const easeOutBack = (t) => {
+  const c1 = 1.70158;
+  const c3 = c1 + 1;
+  return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+};
+const easeInOutCubic = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+
 const PARTICLE_VERTEX_SHADER = `
   attribute vec3 aTreePos;
   attribute vec3 aNebulaPos;
@@ -42,24 +62,32 @@ const PARTICLE_VERTEX_SHADER = `
   uniform float uTime;
   uniform float uMorph;
   uniform float uPixelRatio;
+  uniform float uBuild;
 
   varying vec3 vColor;
   varying float vTwinkle;
+  varying float vAppear;
 
   void main() {
     vColor = aColor;
     float easeMorph = uMorph * uMorph * (3.0 - 2.0 * uMorph);
     vec3 pos = mix(aTreePos, aNebulaPos, easeMorph);
 
+    float hNorm = clamp(aTreePos.y / 7.4 + 0.49, -0.15, 1.15);
+    float reveal = smoothstep(hNorm, hNorm + 0.12, uBuild);
+    float spark = smoothstep(hNorm + 0.1, hNorm, uBuild) * (1.0 - smoothstep(hNorm + 0.3, hNorm + 0.1, uBuild));
+    pos.y += (1.0 - reveal) * 0.45;
+    vAppear = reveal;
+
     float sway = sin(uTime * 1.1 + aPhase * 6.2831) * (0.03 + 0.15 * easeMorph);
     pos.x += sway;
     pos.y += cos(uTime * 0.85 + aPhase * 6.2831) * (0.025 + 0.12 * easeMorph);
 
-    vTwinkle = 0.62 + 0.38 * sin(uTime * 2.5 + aPhase * 12.566);
+    vTwinkle = 0.62 + 0.38 * sin(uTime * 2.5 + aPhase * 12.566) + spark * 0.85;
 
     vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
     gl_PointSize = aSize * uPixelRatio * (215.0 / max(1.0, -mvPosition.z));
-    gl_PointSize = clamp(gl_PointSize, 1.4, 26.0);
+    gl_PointSize = clamp(gl_PointSize * (0.4 + 0.6 * reveal) * (1.0 + spark * 0.5), 1.4, 30.0);
     gl_Position = projectionMatrix * mvPosition;
   }
 `;
@@ -67,6 +95,7 @@ const PARTICLE_VERTEX_SHADER = `
 const PARTICLE_FRAGMENT_SHADER = `
   varying vec3 vColor;
   varying float vTwinkle;
+  varying float vAppear;
   uniform float uOpacity;
 
   void main() {
@@ -77,7 +106,7 @@ const PARTICLE_FRAGMENT_SHADER = `
     float core = smoothstep(0.5, 0.03, dist);
     float glow = pow(core, 1.85);
     vec3 finalColor = vColor * (0.9 + 0.72 * vTwinkle) * glow * 1.18;
-    float alpha = core * uOpacity * (0.76 + 0.24 * vTwinkle);
+    float alpha = core * uOpacity * (0.76 + 0.24 * vTwinkle) * vAppear;
     gl_FragColor = vec4(finalColor, alpha);
   }
 `;
@@ -125,13 +154,15 @@ const RIBBON_TUBE_FRAGMENT = `
   uniform vec3 uColorA;
   uniform vec3 uColorB;
   uniform float uOpacity;
+  uniform float uBuild;
 
   void main() {
     float wave = 0.5 + 0.5 * sin((vUv.x * 18.0 - uTime * 2.6));
     float pulse = pow(wave, 2.2);
     float edgeFade = smoothstep(0.0, 0.08, vUv.x) * smoothstep(1.0, 0.92, vUv.x);
+    float reveal = 1.0 - smoothstep(uBuild - 0.06, uBuild, vUv.x);
     vec3 col = mix(uColorB, uColorA, pulse) * (0.74 + pulse * 0.36);
-    float alpha = (0.30 + 0.36 * pulse) * edgeFade * uOpacity;
+    float alpha = (0.30 + 0.36 * pulse) * edgeFade * uOpacity * reveal;
     gl_FragColor = vec4(col, alpha);
   }
 `;
@@ -319,6 +350,10 @@ export class TreeScene {
     this.elapsed = 0;
     this.isPaused = false;
     this._rafId = null;
+    this.buildActive = false;
+    this.buildTime = 0;
+    this.buildDuration = BUILD_DURATION;
+    this.buildFront = BUILD_FRONT_END;
 
     this.photoItems = [];
     this.ornamentData = [];
@@ -419,6 +454,33 @@ export class TreeScene {
     this._refreshFocusFraming();
   }
 
+  playBuildIntro(duration = BUILD_DURATION) {
+    if (this.reducedMotion) return;
+    this.buildActive = true;
+    this.buildTime = 0;
+    this.buildDuration = Math.max(1.2, Number(duration) || BUILD_DURATION);
+    this.buildFront = BUILD_FRONT_START;
+    this.treeMaterial.uniforms.uBuild.value = BUILD_FRONT_START;
+    this.ribbonMaterial.uniforms.uBuild.value = BUILD_FRONT_START;
+    this.ribbonTubeMaterial.uniforms.uBuild.value = 0;
+    this._giftsDirty = true;
+    this.hoveredIndex = null;
+    if (this.focusedIndex !== null) this.closeFocusedPhoto();
+    const span = BUILD_FRONT_END - BUILD_FRONT_START;
+    for (const item of this.photoItems) {
+      const hNorm = item.treePos.y / TREE_HEIGHT + 0.49;
+      item.buildDelay = clamp01((hNorm - BUILD_FRONT_START) / span) * BUILD_SWEEP_DURATION + 0.06;
+      if (!item.buildFromPos) item.buildFromPos = new THREE.Vector3();
+      const len = Math.hypot(item.treePos.x, item.treePos.z) || 1;
+      item.buildFromPos.set(
+        item.treePos.x + (item.treePos.x / len) * 0.85,
+        item.treePos.y + 0.3,
+        item.treePos.z + (item.treePos.z / len) * 0.85
+      );
+    }
+    if (this.carousel) this.carousel.setBuildReveal(0);
+  }
+
   _getTargetPixelRatio() {
     const raw = window.devicePixelRatio || 1;
     return Math.min(raw, this.qualityProfile.dprCap);
@@ -452,7 +514,7 @@ export class TreeScene {
     this.camera.position.set(0, framing.camY, this.cameraDistance);
 
     this.renderer = new THREE.WebGLRenderer({
-      antialias: this.qualityMode === "high",
+      antialias: true,
       powerPreference: this.qualityMode === "eco" ? "default" : "high-performance",
     });
     this.renderer.setSize(width, height);
@@ -684,6 +746,7 @@ export class TreeScene {
         uMorph: { value: 0 },
         uPixelRatio: { value: this._getTargetPixelRatio() },
         uOpacity: { value: 0.92 },
+        uBuild: { value: BUILD_FRONT_END },
       },
     });
 
@@ -716,6 +779,7 @@ export class TreeScene {
         uColorA: { value: new THREE.Color(this.theme.ribbonColorA) },
         uColorB: { value: new THREE.Color(this.theme.ribbonColorB) },
         uOpacity: { value: 0.9 },
+        uBuild: { value: BUILD_FRONT_END },
       },
     });
     this.ribbonTubeMesh = new THREE.Mesh(tubeGeo, this.ribbonTubeMaterial);
@@ -773,6 +837,7 @@ export class TreeScene {
         uMorph: { value: 0 },
         uPixelRatio: { value: this._getTargetPixelRatio() },
         uOpacity: { value: 0.95 },
+        uBuild: { value: BUILD_FRONT_END },
       },
     });
 
@@ -1665,6 +1730,7 @@ export class TreeScene {
   }
 
   _pickPhotoIndex() {
+    if (this.buildActive) return null;
     this.focusScene.updateMatrixWorld(true);
     this.raycaster.setFromCamera(this.pointerNDC, this.camera);
     const meshes = [];
@@ -1685,6 +1751,25 @@ export class TreeScene {
   _updateScene(dt, rawDt = dt) {
     const speedFactor = this.reducedMotion ? 0.25 : 1.0;
     this.elapsed += dt * speedFactor;
+
+    let buildTs = BUILD_DURATION;
+    let buildFront = BUILD_FRONT_END;
+    let buildProgress = 1;
+    if (this.buildActive) {
+      this.buildTime += dt;
+      buildProgress = clamp01(this.buildTime / this.buildDuration);
+      buildTs = buildProgress * BUILD_DURATION;
+      const sweep = easeInOutCubic(clamp01(buildTs / BUILD_SWEEP_DURATION));
+      buildFront = BUILD_FRONT_START + sweep * (BUILD_FRONT_END - BUILD_FRONT_START);
+      this.buildFront = buildFront;
+      this.treeMaterial.uniforms.uBuild.value = buildFront;
+      this.ribbonMaterial.uniforms.uBuild.value = buildFront;
+      this.ribbonTubeMaterial.uniforms.uBuild.value = clamp01((buildFront - 0.04) / 0.94);
+    } else {
+      this.treeMaterial.uniforms.uBuild.value = BUILD_FRONT_END;
+      this.ribbonMaterial.uniforms.uBuild.value = BUILD_FRONT_END;
+      this.ribbonTubeMaterial.uniforms.uBuild.value = 1;
+    }
 
     // Adaptive FPS monitor (ignore background-tab throttling spikes where rawDt >= 0.15s)
     if (!this.userLockedQuality && this.qualityMode === "high" && rawDt > 0 && rawDt < 0.15) {
@@ -1716,10 +1801,14 @@ export class TreeScene {
     this.ribbonTubeMesh.scale.setScalar(1.0 + easeMorph * 0.45);
 
     this.stageMaterial.uniforms.uTime.value = this.elapsed;
-    this.stageMaterial.uniforms.uOpacity.value = 0.9 * (1.0 - easeMorph * 0.65);
+    const stageReveal = this.buildActive ? 0.35 + 0.65 * easeOutCubic(clamp01(buildTs / 0.5)) : 1;
+    this.stageMaterial.uniforms.uOpacity.value = 0.9 * (1.0 - easeMorph * 0.65) * stageReveal;
     this.snowMaterial.uniforms.uTime.value = this.elapsed;
 
-    const targetGlobe = this.theme.showSnowGlobe ? 0.92 * (1.0 - easeMorph) : 0.0;
+    const globeReveal = this.buildActive
+      ? easeOutCubic(clamp01((buildProgress - 0.45) / 0.5))
+      : 1;
+    const targetGlobe = this.theme.showSnowGlobe ? 0.92 * (1.0 - easeMorph) * globeReveal : 0.0;
     const globeLerpSpeed = this.theme.showSnowGlobe ? 3.5 : 8.0;
     this.snowGlobeMaterial.uniforms.uOpacity.value = THREE.MathUtils.lerp(
       this.snowGlobeMaterial.uniforms.uOpacity.value,
@@ -1788,13 +1877,18 @@ export class TreeScene {
     // Update InstancedMesh ornaments (throttled to ~30Hz in eco mode)
     const isEco = this.qualityMode === "eco";
     this._frameCounter += 1;
-    if (!isEco || this._frameCounter % 2 === 0 || easeMorph > 0.01 && easeMorph < 0.99) {
+    if (!isEco || this._frameCounter % 2 === 0 || (easeMorph > 0.01 && easeMorph < 0.99) || this.buildActive) {
       for (let i = 0; i < ORNAMENT_COUNT; i += 1) {
         const d = this.ornamentData[i];
+        let ornamentPop = 1;
+        if (this.buildActive) {
+          const dNorm = d.treePos.y / TREE_HEIGHT + 0.49;
+          ornamentPop = Math.max(0, easeOutBack(clamp01((buildFront - dNorm) / 0.16)));
+        }
         this._dummy.position.lerpVectors(d.treePos, d.nebulaPos, easeMorph);
         this._dummy.position.y += Math.sin(this.elapsed * 1.35 + d.phase) * 0.036;
         this._dummy.rotation.set(0, this.elapsed * 0.48 * speedFactor + d.phase, 0);
-        this._dummy.scale.setScalar(d.baseScale);
+        this._dummy.scale.setScalar(d.baseScale * ornamentPop);
         this._dummy.updateMatrix();
         this.ornamentInst.setMatrixAt(i, this._dummy.matrix);
       }
@@ -1802,17 +1896,21 @@ export class TreeScene {
     }
 
     // Update InstancedMesh gift boxes & bows only when morphing or dirty (zero wasted matrix math while resting)
-    if (this._giftsDirty || easeMorph > 0.005 || Math.abs(easeMorph - this._lastGiftMorph) > 0.0005) {
+    if (this._giftsDirty || easeMorph > 0.005 || Math.abs(easeMorph - this._lastGiftMorph) > 0.0005 || this.buildActive) {
       this._giftsDirty = false;
       this._lastGiftMorph = easeMorph;
       for (let i = 0; i < GIFT_COUNT; i += 1) {
         const g = this.giftData[i];
+        let giftPop = 1;
+        if (this.buildActive) {
+          giftPop = Math.max(0, easeOutBack(clamp01((buildTs - (0.06 + i * 0.055)) / BUILD_GIFT_POP)));
+        }
         this._dummy.position.lerpVectors(g.treePos, g.nebulaPos, easeMorph);
         if (easeMorph > 0.02) {
           this._dummy.position.y += Math.sin(this.elapsed * 1.2 + g.phase) * 0.14 * easeMorph;
         }
         this._dummy.rotation.set(0, g.baseRotY + easeMorph * this.elapsed * 0.35, 0);
-        this._dummy.scale.copy(g.scale);
+        this._dummy.scale.copy(g.scale).multiplyScalar(giftPop);
         this._dummy.updateMatrix();
         this._giftParentMat.copy(this._dummy.matrix);
 
@@ -1844,13 +1942,26 @@ export class TreeScene {
     this.starGroup.position.lerpVectors(this.starTreePos, this.starNebulaPos, easeMorph);
     this.starGroup.rotation.y = -this.rotationY + Math.sin(this.elapsed * 0.85) * 0.3;
     const starPulse = 1.0 + 0.05 * Math.sin(this.elapsed * 2.6);
-    this.starGroup.scale.setScalar(starPulse * (1 - easeMorph * 0.12));
-    this.flareMat.opacity = 0.28 + 0.08 * Math.sin(this.elapsed * 2.2);
+    let starReveal = 1;
+    let flareBurst = 0;
+    if (this.buildActive) {
+      const starT = clamp01((buildTs - BUILD_STAR_START) / BUILD_STAR_POP);
+      starReveal = Math.max(0, easeOutBack(starT));
+      flareBurst = Math.sin(Math.PI * clamp01((buildTs - BUILD_STAR_START) / (BUILD_STAR_POP * 1.6))) * 0.55;
+    }
+    this.starGroup.scale.setScalar(Math.max(0.0001, starPulse * (1 - easeMorph * 0.12) * starReveal));
+    this.flareMat.opacity = (0.28 + 0.08 * Math.sin(this.elapsed * 2.2)) * Math.min(1, starReveal) + flareBurst;
     const flareScale = 1.6 + 0.15 * Math.sin(this.elapsed * 1.8);
     this.starFlare.scale.set(flareScale, flareScale, 1);
 
     // Floating Baroque Christmas carousel ring
     if (this.carousel) {
+      if (this.buildActive) {
+        const carT = clamp01((buildTs - BUILD_CAROUSEL_START) / BUILD_CAROUSEL_DURATION);
+        this.carousel.setBuildReveal(easeOutCubic(carT));
+      } else {
+        this.carousel.setBuildReveal(1);
+      }
       this.carousel.update(this.elapsed, dt, easeMorph);
     }
 
@@ -1891,7 +2002,10 @@ export class TreeScene {
     for (let i = 0; i < this.photoItems.length; i += 1) {
       const item = this.photoItems[i];
       const isFocused = this.focusedIndex === i;
-      const isTargeted = this.focusedIndex === null && (this.hoveredIndex === i || this.frontmostIndex === i);
+      const isTargeted = this.focusedIndex === null && !this.buildActive && (this.hoveredIndex === i || this.frontmostIndex === i);
+      const buildT = this.buildActive
+        ? clamp01((buildTs - (item.buildDelay ?? 0)) / BUILD_PHOTO_POP)
+        : 1;
 
       if (isFocused) {
         item.group.position.lerp(this._tmpFocalLocal, lerpRate);
@@ -1901,6 +2015,17 @@ export class TreeScene {
         item.group.quaternion.slerp(this._tmpTargetQuat, lerpRate);
         this._tmpScaleVec.setScalar(focusedScale);
         item.group.scale.lerp(this._tmpScaleVec, lerpRate);
+      } else if (buildT < 1) {
+        const move = easeOutCubic(buildT);
+        const pop = Math.max(0, easeOutBack(buildT));
+        const fromPos = item.buildFromPos || item.treePos;
+        this._tmpWorld.lerpVectors(fromPos, item.treePos, move);
+        item.group.position.copy(this._tmpWorld);
+        this._tmpEuler.set(0, (1 - move) * 1.15, 0);
+        this._tmpParallaxQuat.setFromEuler(this._tmpEuler);
+        this._tmpTargetQuat.copy(item.treeQuat).multiply(this._tmpParallaxQuat);
+        item.group.quaternion.copy(this._tmpTargetQuat);
+        item.group.scale.setScalar(pop);
       } else {
         this._tmpWorld.lerpVectors(item.treePos, item.nebulaPos, easeMorph);
         this._tmpWorld.y += Math.sin(this.elapsed * 1.15 + item.phase) * 0.055;
@@ -1911,8 +2036,19 @@ export class TreeScene {
         item.group.scale.lerp(this._tmpScaleVec, lerpRate);
       }
 
-      const targetHighlight = isFocused ? 0.58 : this.hoveredIndex === i ? 0.45 : isTargeted ? 0.24 : 0.0;
+      const targetHighlight = this.buildActive ? 0.0 : isFocused ? 0.58 : this.hoveredIndex === i ? 0.45 : isTargeted ? 0.24 : 0.0;
       item.highlightMat.opacity = THREE.MathUtils.lerp(item.highlightMat.opacity, targetHighlight, lerpRate);
+    }
+
+    if (this.buildActive && this.buildTime >= this.buildDuration) {
+      this.buildActive = false;
+      this.buildTime = 0;
+      this.buildFront = BUILD_FRONT_END;
+      this.treeMaterial.uniforms.uBuild.value = BUILD_FRONT_END;
+      this.ribbonMaterial.uniforms.uBuild.value = BUILD_FRONT_END;
+      this.ribbonTubeMaterial.uniforms.uBuild.value = 1;
+      if (this.carousel) this.carousel.setBuildReveal(1);
+      this._giftsDirty = true;
     }
   }
 

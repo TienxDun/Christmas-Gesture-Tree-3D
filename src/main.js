@@ -1,4 +1,4 @@
-import { TreeScene } from "./treeScene.js?v=focus7";
+import { TreeScene } from "./treeScene.js?v=build2";
 import { AudioEngine } from "./audioEngine.js?v=yt1";
 import { DEFAULT_MEMORIES, loadImageFile } from "./photoGenerator.js?v=album1";
 import {
@@ -7,30 +7,31 @@ import {
   loadSavedAlbum,
   saveAlbumState,
   clearSavedAlbum,
-} from "./memoryStore.js?v=album1";
-import { AlbumModal } from "./albumModal.js?v=share3";
+} from "./memoryStore.js?v=album2";
+import { AlbumModal } from "./albumModal.js?v=share5";
 import {
   decodeSharePayload,
   parseShareTokenFromHash,
   parseShareCodeFromHash,
   buildShortShareLink,
-} from "./shareCodec.js?v=share6";
+} from "./shareCodec.js?v=share8";
 import {
   uploadShareAlbum,
   createShareAlbum,
   fetchShareRecord,
   loadSharedImage,
   memoryFromSharePayload,
-} from "./photoShare.js?v=share6";
-import { ShareDialog } from "./shareDialog.js?v=share5";
+} from "./photoShare.js?v=share8";
+import { ShareDialog } from "./shareDialog.js?v=share6";
 import { SHARE_UPLOAD_ENDPOINT } from "./shareConfig.js?v=share5";
-import { InviteComposer } from "./inviteComposer.js?v=inv1";
-import { InviteExperience } from "./inviteExperience.js?v=inv1";
+import { InviteComposer } from "./inviteComposer.js?v=inv7";
+import { InviteExperience } from "./inviteExperience.js?v=inv11";
 import { refreshIcons, setIcon } from "./icons.js?v=lucide1";
 import { initLiquidGlass } from "./liquidGlass.js?v=lg1";
 import { initOrientationGuard } from "./orientationGuard.js?v=orient2";
+import { initPageTransition } from "./pageTransition.js?v=pt3";
 import { loadSettings, saveSettings, hasSavedQualityPreference } from "./settingsStore.js?v=perf1";
-import { detectDefaultQuality, readBrowserHardwareEnv } from "./perfConfig.js?v=perf1";
+import { detectDefaultQuality, readBrowserHardwareEnv } from "./perfConfig.js?v=perf2";
 import {
   normalizeVideoInputs,
   shouldShowCameraPicker,
@@ -430,6 +431,7 @@ syncSfxUi(audioEngine.sfxEnabled);
 setDrawerTab(userSettings.drawerTab, false);
 refreshIcons();
 initLiquidGlass();
+initPageTransition();
 
 function dismissMenuForGesture() {
   if (!controlDrawer.hidden) {
@@ -452,6 +454,7 @@ function toggleCarouselState() {
 
 let allMemories = DEFAULT_MEMORIES.map((m) => ({ ...m, isUser: false }));
 let hideDefaults = false;
+let hideDefaultsTouched = false;
 const legacySharePayload = decodeSharePayload(parseShareTokenFromHash(window.location.hash));
 const shareCodeFromHash = legacySharePayload ? null : parseShareCodeFromHash(window.location.hash);
 let shareMode = legacySharePayload || (shareCodeFromHash ? [] : null);
@@ -483,7 +486,7 @@ function clearShareMode(message) {
 
 async function persistAlbum() {
   if (shareMode) return;
-  const ok = await saveAlbumState({ memories: allMemories, hideDefaults });
+  const ok = await saveAlbumState({ memories: allMemories, hideDefaults, hideDefaultsTouched });
   if (typeof albumModal !== "undefined") {
     albumModal.setSaveStatus(ok ? "✓ Đã tự động lưu" : "Không lưu được vào trình duyệt");
   }
@@ -1036,6 +1039,8 @@ const albumModal = new AlbumModal({
     try {
       const loaded = await Promise.all(files.map((file) => loadImageFile(file)));
       allMemories = [...loaded, ...allMemories];
+      hideDefaults = true;
+      hideDefaultsTouched = true;
       applyMemoriesToScene();
       await persistAlbum();
       showToast(`Đã thêm ${loaded.length} ảnh và tự động lưu`);
@@ -1053,11 +1058,9 @@ const albumModal = new AlbumModal({
       target.img = loaded.img;
       target.imageDataUrl = loaded.imageDataUrl;
       target.isUser = true;
-      treeScene.updateMemoryById(memoryId, {
-        img: loaded.img,
-        imageDataUrl: loaded.imageDataUrl,
-        isUser: true,
-      });
+      hideDefaults = true;
+      hideDefaultsTouched = true;
+      applyMemoriesToScene();
       await persistAlbum();
       showToast("Đã đổi ảnh mới cho tấm thiệp");
     } catch (err) {
@@ -1115,12 +1118,14 @@ const albumModal = new AlbumModal({
   },
   onToggleHideDefaults: async (nextHide) => {
     hideDefaults = Boolean(nextHide) && allMemories.some((m) => m.isUser);
+    hideDefaultsTouched = true;
     applyMemoriesToScene();
     await persistAlbum();
   },
   onResetDefaults: async () => {
     allMemories = DEFAULT_MEMORIES.map((m) => ({ ...m, isUser: false }));
     hideDefaults = false;
+    hideDefaultsTouched = false;
     applyMemoriesToScene();
     await clearSavedAlbum();
     albumModal.setSaveStatus("✓ Đã khôi phục mẫu");
@@ -1135,15 +1140,23 @@ function getSharablePhotos() {
 const inviteExperience = new InviteExperience({
   stageEl: inviteStageEl,
   onEnterTree: () => {
+    treeScene.playBuildIntro();
     if (btnShareReopen && !btnShareReopen.hidden) {
       btnShareReopen.focus({ preventScroll: true });
     }
+  },
+  onPreviewClose: () => {
+    inviteComposer.focusPreview();
   },
 });
 
 const inviteComposer = new InviteComposer({
   modalEl: inviteModalEl,
   onNotify: (message) => showToast(message),
+  onPreview: (invitation) => {
+    if (!inviteComposer.isOpen() || inviteExperience.isOpen()) return;
+    inviteExperience.open(invitation, { preview: true, fade: true });
+  },
   onSubmit: async (invitation, { onProgress } = {}) => {
     const photos = getSharablePhotos();
     if (photos.length === 0) {
@@ -1186,7 +1199,7 @@ if (btnShareTree) {
 
 if (btnShareReopen) {
   btnShareReopen.addEventListener("click", () => {
-    if (pendingInvitation) inviteExperience.open(pendingInvitation);
+    if (pendingInvitation) inviteExperience.open(pendingInvitation, { fade: true });
   });
 }
 
@@ -1236,7 +1249,8 @@ const albumHydrationPromise = (async () => {
     })
   );
   allMemories = hydrated;
-  hideDefaults = Boolean(saved.hideDefaults);
+  hideDefaultsTouched = Boolean(saved.hideDefaultsTouched);
+  hideDefaults = Boolean(saved.hideDefaults) || (!hideDefaultsTouched && allMemories.some((m) => m.isUser));
   applyMemoriesToScene();
   if (albumModal.isOpen()) {
     albumModal.refresh();
@@ -1270,7 +1284,11 @@ window.addEventListener("keydown", (e) => {
   const isTyping = tag === "INPUT" || tag === "TEXTAREA";
 
   if (e.key === "Escape") {
-    if (inviteComposer.isOpen()) {
+    if (inviteExperience.isPreview()) {
+      inviteExperience.dismiss();
+    } else if (inviteExperience.isPendingPreview()) {
+      inviteExperience.cancelPendingPreview();
+    } else if (inviteComposer.isOpen()) {
       inviteComposer.close();
     } else if (shareDialog.isOpen()) {
       shareDialog.close();
@@ -1355,5 +1373,7 @@ window.addEventListener("keydown", (e) => {
   }
   if (pendingInvitation) {
     inviteExperience.open(pendingInvitation);
+  } else {
+    treeScene.playBuildIntro();
   }
 })();

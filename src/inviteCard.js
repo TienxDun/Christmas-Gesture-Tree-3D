@@ -49,7 +49,109 @@ function ornamentsFor(style) {
   return "";
 }
 
-export function applyInviteCard(card, invocation) {
+const TITLE_FONTS = {
+  velvet: 'normal 700 36px "Cormorant Garamond", Georgia, serif',
+  emerald: 'normal 600 36px "Cormorant Garamond", Georgia, serif',
+  rose: 'italic 600 36px "Cormorant Garamond", Georgia, serif',
+  aurora: 'italic 600 36px "Cormorant Garamond", Georgia, serif',
+};
+const MESSAGE_FONT = 'normal 400 15.5px "Be Vietnam Pro", -apple-system, BlinkMacSystemFont, sans-serif';
+const TO_FONT = 'italic 600 21px "Cormorant Garamond", Georgia, serif';
+const SIGN_LEAD_FONT = 'italic 400 16px "Cormorant Garamond", Georgia, serif';
+const SIGN_NAME_FONT = 'italic 700 27px "Cormorant Garamond", Georgia, serif';
+const TITLE_AVAILABLE = 298;
+const TITLE_MIN_ONELINE = 27;
+const MESSAGE_AVAILABLE = 298;
+
+let measureEl = null;
+let wrapEl = null;
+
+function measureTextWidth(text, font) {
+  if (!document.body) return 0;
+  if (!measureEl) {
+    measureEl = document.createElement("span");
+    measureEl.setAttribute("aria-hidden", "true");
+    measureEl.style.cssText =
+      "position:fixed;left:-9999px;top:0;visibility:hidden;white-space:nowrap;pointer-events:none;";
+    document.body.appendChild(measureEl);
+  }
+  measureEl.style.font = font;
+  measureEl.textContent = text;
+  return measureEl.getBoundingClientRect().width || measureEl.offsetWidth || 0;
+}
+
+function fitWrappedTitle(text, font) {
+  if (!document.body) return 32;
+  if (!wrapEl) {
+    wrapEl = document.createElement("div");
+    wrapEl.setAttribute("aria-hidden", "true");
+    wrapEl.style.cssText = `position:fixed;left:-9999px;top:0;visibility:hidden;pointer-events:none;width:${TITLE_AVAILABLE}px;white-space:normal;overflow-wrap:break-word;`;
+    document.body.appendChild(wrapEl);
+  }
+  wrapEl.style.font = font;
+  wrapEl.style.lineHeight = "1.08";
+  wrapEl.textContent = text;
+  for (let size = 32; size >= 22; size -= 1) {
+    wrapEl.style.fontSize = `${size}px`;
+    const height = wrapEl.getBoundingClientRect().height;
+    if (height <= size * 1.08 * 2 + 1) return size;
+  }
+  return 22;
+}
+
+function fitCardText(card, style) {
+  const titleEl = card.querySelector(".inv-title");
+  const toEl = card.querySelector(".inv-to");
+  const msgEl = card.querySelector(".inv-msg");
+  const signNameEl = card.querySelector(".inv-sign-name");
+  if (titleEl) {
+    const title = (titleEl.textContent || "").trim();
+    titleEl.classList.remove("is-nowrap", "is-wrap");
+    titleEl.style.fontSize = "";
+    if (title) {
+      const font = TITLE_FONTS[style] || TITLE_FONTS.emerald;
+      const width = measureTextWidth(title, font);
+      const fitted = width > 0 ? Math.floor((36 * TITLE_AVAILABLE) / width) : 0;
+      if (fitted >= TITLE_MIN_ONELINE) {
+        titleEl.classList.add("is-nowrap");
+        titleEl.style.fontSize = `${Math.min(38, fitted)}px`;
+      } else {
+        titleEl.classList.add("is-wrap");
+        titleEl.style.fontSize = `${fitWrappedTitle(title, font)}px`;
+      }
+    }
+  }
+  if (toEl) {
+    const recipient = (toEl.textContent || "").trim();
+    toEl.style.fontSize = "";
+    if (recipient) {
+      const width = measureTextWidth(recipient, TO_FONT);
+      const fitted = width > 0 ? Math.floor((21 * TITLE_AVAILABLE) / width) : 21;
+      if (fitted < 21) toEl.style.fontSize = `${Math.max(14, fitted)}px`;
+    }
+  }
+  if (msgEl) {
+    const message = (msgEl.textContent || "").trim();
+    msgEl.classList.remove("is-short");
+    if (message && measureTextWidth(message, MESSAGE_FONT) <= MESSAGE_AVAILABLE) {
+      msgEl.classList.add("is-short");
+    }
+  }
+  if (signNameEl) {
+    const signer = (signNameEl.textContent || "").trim();
+    signNameEl.style.fontSize = "";
+    if (signer) {
+      const leadW = measureTextWidth("Thân mến,", SIGN_LEAD_FONT);
+      const nameW = measureTextWidth(signer, SIGN_NAME_FONT);
+      if (nameW > 0 && leadW + 7 + nameW > TITLE_AVAILABLE) {
+        const fitted = Math.floor((27 * TITLE_AVAILABLE) / nameW);
+        if (fitted < 27) signNameEl.style.fontSize = `${Math.max(15, fitted)}px`;
+      }
+    }
+  }
+}
+
+export function applyInviteCard(card, invocation, options = {}) {
   const inv = invitationForDisplay(invocation);
   const style = isInvitationStyle(inv.style) ? inv.style : "velvet";
   card.className = `inv-card s-${style}`;
@@ -66,18 +168,32 @@ export function applyInviteCard(card, invocation) {
       <p class="inv-to">Gửi <em></em></p>
       <p class="inv-msg"></p>
       <p class="inv-sign"><span class="inv-sign-lead">Thân mến,</span><span class="inv-sign-name"></span></p>
-    </div>`;
+    </div>
+    ${
+      options.cta
+        ? `<button type="button" class="inv-cta" data-invite-cta>
+            <span class="inv-cta-label">Mở cây thông ký ức</span>
+            <i data-lucide="arrow-right" class="ui-icon" aria-hidden="true"></i>
+          </button>`
+        : ""
+    }`;
   card.querySelector(".inv-kicker").textContent = KICKERS[style] || KICKERS.velvet;
   card.querySelector(".inv-title").textContent = inv.title;
   card.querySelector(".inv-to em").textContent = inv.to;
   card.querySelector(".inv-msg").textContent = inv.message;
   card.querySelector(".inv-sign-name").textContent = inv.from;
+  fitCardText(card, style);
+  if (document.fonts && document.fonts.status !== "loaded") {
+    document.fonts.ready.then(() => {
+      if (card.isConnected) fitCardText(card, style);
+    });
+  }
   return card;
 }
 
-export function createInviteCard(invitation) {
+export function createInviteCard(invitation, options = {}) {
   const card = document.createElement("article");
   card.setAttribute("aria-label", "Thiệp mời Giáng Sinh");
-  return applyInviteCard(card, invitation);
+  return applyInviteCard(card, invitation, options);
 }
 

@@ -266,6 +266,7 @@ export class CarouselRing {
     this.group = new THREE.Group();
     this.group.position.y = 4.85;
     this.userVisible = true;
+    this.buildReveal = 1;
     this.currentScale = 1;
     this.currentOpacity = 1;
 
@@ -446,14 +447,18 @@ export class CarouselRing {
     this.userVisible = Boolean(visible);
   }
 
+  setBuildReveal(value) {
+    this.buildReveal = THREE.MathUtils.clamp(Number(value) || 0, 0, 1);
+  }
+
   update(elapsed, dt, easeMorph = 0) {
     const targetScale = this.userVisible ? 1 + easeMorph * 0.42 : 0.8;
-    const isShown = this.userVisible && easeMorph < 0.9;
+    const isShown = this.userVisible && easeMorph < 0.9 && this.buildReveal > 0.001;
     this.group.visible = isShown;
     if (!isShown) return;
 
     this.currentScale = THREE.MathUtils.lerp(this.currentScale, targetScale, Math.min(1, dt * 4.5));
-    this.group.scale.setScalar(this.currentScale);
+    this.group.scale.setScalar(this.currentScale * this.buildReveal);
 
     // Gentle steady carousel rotation (opposite ambient feel adds depth!)
     this.group.rotation.y = elapsed * 0.28;

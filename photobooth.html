@@ -25,11 +25,22 @@
   </noscript>
   <style>
     html, body { margin: 0; min-height: 100%; background: #120c08; color: #f9efe1; font-family: "Be Vietnam Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    .page-fade { position: fixed; inset: 0; z-index: 9999; background: #120c08; opacity: 0; pointer-events: none; transition: opacity .28s ease; }
+    .page-fade.is-cover, .page-fade.is-active { opacity: 1; pointer-events: auto; }
+    @media (prefers-reduced-motion: reduce) { .page-fade { transition: none; } }
   </style>
+  <noscript><style>.page-fade.is-cover { display: none; }</style></noscript>
   <link rel="stylesheet" href="./src/styles/photobooth.css?v=pb68" />
   <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js" defer></script>
 </head>
 <body>
+  <div class="page-fade is-cover" id="page-fade" aria-hidden="true"></div>
+  <script>
+    setTimeout(function () {
+      var fade = document.getElementById("page-fade");
+      if (fade) fade.classList.remove("is-cover");
+    }, 1800);
+  </script>
   <div class="pb-bg" aria-hidden="true"></div>
 
   <header class="pb-top">
@@ -276,6 +287,6 @@
 
   <div class="pb-toast" id="pb-toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="./src/photobooth/app.js?v=pb53"></script>
+  <script type="module" src="./src/photobooth/app.js?v=pb56"></script>
 </body>
 </html>

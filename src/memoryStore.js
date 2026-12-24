@@ -134,6 +134,7 @@ export async function loadSavedAlbum() {
         resolve({
           memories: serializeMemories(val.memories),
           hideDefaults: Boolean(val.hideDefaults),
+          hideDefaultsTouched: Boolean(val.hideDefaultsTouched),
         });
       };
       req.onerror = () => reject(req.error || new Error("Không đọc được album."));
@@ -145,13 +146,14 @@ export async function loadSavedAlbum() {
   }
 }
 
-export async function saveAlbumState({ memories, hideDefaults }) {
+export async function saveAlbumState({ memories, hideDefaults, hideDefaultsTouched = false }) {
   let db;
   try {
     db = await openAlbumDb();
     const payload = {
       memories: serializeMemories(memories),
       hideDefaults: Boolean(hideDefaults),
+      hideDefaultsTouched: Boolean(hideDefaultsTouched),
       updatedAt: Date.now(),
     };
     await new Promise((resolve, reject) => {
