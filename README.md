@@ -26,7 +26,7 @@
 - **Vòng quay ngựa gỗ tuần lộc 3D** phong cách Baroque lơ lửng phía trên đỉnh cây (có thể bật/tắt).
 - **5 quỹ đạo tinh vân 3D**: Chọn trực tiếp 4 quỹ đạo trong Menu (**Thiên hà**, **Sao Thổ**, **Xoắn kép**, **Quả cầu** với ảnh xếp gọn trên dải xích đạo ±14°); quỹ đạo **Trái tim** kích hoạt riêng bằng cử chỉ chữ V.
 - **Trình quản lý `Ảnh & Lời chúc`**: Kéo-thả hoặc chọn nhiều ảnh cùng lúc, tự nén ảnh nhẹ (`≤ 960px`), tự lưu cục bộ bằng **IndexedDB**, chỉnh **tên – ngày (kèm lịch) – lời chúc mặt sau** (6 câu gợi ý nhanh 1 chạm), xem trước trực tiếp 2 mặt thiệp, sắp xếp/đổi ảnh/xóa có **Hoàn tác**, công tắc **`Chỉ hiện ảnh của tôi`** và nút **`Sửa`** ngay khi xem ảnh 3D.
-- **Chia sẻ cây thông qua link ngắn + mã QR**: Bấm nút **`Chia sẻ cây`** ở góc dưới trái màn hình chính — toàn bộ ảnh bạn đã thêm (kèm tên – ngày – lời chúc) được tải lên một Cloudflare Worker nhỏ trong [`worker/`](./worker/README.md) và lưu trong Workers KV; danh sách album nằm dưới một mã 12 ký tự nên link chỉ còn dạng `#s=<mã>` (~69 ký tự) kèm mã QR tạo ngay trên máy và tải về thành PNG được. Link kiểu cũ `#share=…` (nhúng toàn bộ dữ liệu trong link) vẫn mở được bình thường. Người nhận mở link sẽ thấy cây thông 3D với đúng những ảnh đó ở chế độ chỉ xem (không thêm/sửa/xóa được, vẫn bấm ảnh để lật xem lời chúc và chuyển ảnh trước/sau) kèm nút **`Tạo cây của bạn`** để về cây của mình. Tính năng tự ẩn cho tới khi điền URL Worker vào `src/shareConfig.js`.
+- **Chia sẻ cây thông qua link ngắn + thiệp mời + mã QR**: Bấm nút **`Chia sẻ cây`** ở góc dưới trái màn hình chính — hộp thoại **soạn thiệp mời** hiện ra để bạn viết **Gửi + Tiêu đề + Lời mời + Ký tên** và chọn 1 trong 4 kiểu thiệp (Đỏ Nhung & Sáp Vàng, Xanh Ngọc & Vàng Champagne, Hồng Pha Lê, Cực Quang Băng), xem trước trực tiếp rồi tạo link. Toàn bộ ảnh bạn đã thêm (kèm tên – ngày – lời chúc) cùng nội dung thiệp được tải lên một Cloudflare Worker nhỏ trong [`worker/`](./worker/README.md) và lưu trong Workers KV; album nằm dưới một mã 12 ký tự nên link chỉ còn dạng `#s=<mã>` (~69 ký tự) kèm mã QR tạo ngay trên máy và tải về thành PNG được. Người nhận mở link sẽ thấy **phong bì niêm phong** — chạm để mở (sáp vỡ, nắp mở, thiệp trượt ra, chữ hiện dần, nhạc hộp nhạc nhẹ có nút tắt tiếng) rồi bấm **`Mở cây thông ký ức →`** để vào cây thông 3D ở chế độ chỉ xem (không thêm/sửa/xóa được, vẫn bấm ảnh để lật xem lời chúc và chuyển ảnh trước/sau) kèm nút **`Xem lại thiệp`** và **`Tạo cây của bạn`**. Link kiểu cũ `#share=…` (nhúng toàn bộ dữ liệu trong link, không có thiệp) vẫn mở được bình thường. Tính năng tự ẩn cho tới khi điền URL Worker vào `src/shareConfig.js`.
 - **Playlist Giáng sinh & Âm thanh**: 6 bản nhạc hộp nhạc (Web Audio API synth), hỗ trợ thêm file nhạc từ máy (`MP3`, `WAV`, `M4A`, `OGG`…), phát nhạc trực tiếp từ **link YouTube** (YouTube IFrame API, tự lưu danh sách), chỉnh âm lượng và công tắc bật/tắt **Tiếng cử chỉ** (lưu qua `localStorage`).
 - **Bảng điều khiển 3 tab gọn gàng** (`Cây thông` · `Nhạc` · `Cử chỉ`): Khi mở Menu trên desktop, cây thông tự trượt mượt sang giữa khoảng trống bên trái; có chế độ **Cao / Mượt** (tự tối ưu FPS khi cần) và hỗ trợ mở song song Camera + Menu.
 - **Tập trung không che khuất**: Thẻ ảnh đang phóng to render trên lớp `focusScene` riêng (xóa depth buffer), đảm bảo không bao giờ bị quả châu hay vật thể 3D khác che mất mặt trước lẫn mặt sau.
@@ -48,7 +48,7 @@ Sau đó mở trình duyệt tại `http://localhost:4173`. *(Toàn bộ ảnh v
 
 **Bật tính năng chia sẻ link**: triển khai Cloudflare Worker theo [`worker/README.md`](./worker/README.md) rồi dán URL `https://<tên-worker>.<tài-khoản>.workers.dev` vào `SHARE_UPLOAD_ENDPOINT` trong `src/shareConfig.js`.
 
-**Photobooth (`photobooth.html`)**: trang chụp ảnh riêng với 6 bố cục (Thanh dài, Lưới 2×2, Lưới 2×3, Dải 2×4, Phim 35mm, Ảnh đơn), 10 tông màu (Ấm áp, Rừng thông, Tuyết bạc, Đêm sao, Đỏ Nhung, Kẹo Bạc Hà, Vườn Hồng, Tím Mộng, Ca-rô Đỏ, Phim 35mm) cùng nền họa tiết (rèm nhung, kẹo sọc, hoa, ca-rô, lỗ phim 35mm, mây sao), dây treo (bóng đèn, chùm châu, cờ tam giác, chuỗi hạt), khung viền và góc trang trí (nhánh nhựa ruồi, kẹo gậy, hoa, trăng sao), 12 bộ lọc, chọn chụp **4, 6, 8 hoặc 10 kiểu mỗi lượt**, bấm vào ảnh trong khung hoặc kho ảnh để xem lớn (lăn chuột phóng to/thu nhỏ, kéo để xem từng phần, chuyển ảnh trước/sau — có thể vuốt trái/phải trên mobile kèm hiệu ứng trượt, đổi ảnh cho ô khung bằng ảnh khác trong Ảnh đã chụp ngay trong màn xem lớn), bấm vào bản xem trước để mở toàn màn hình, phóng to xem từng phần hoặc tải ảnh nhanh, đếm ngược 3-2-1, tải ảnh thay thế khi không có camera và xuất PNG / chia sẻ ngay trên máy — mở tại `http://localhost:4173/photobooth.html`.
+**Photobooth (`photobooth.html`)**: trang chụp ảnh riêng với 6 bố cục (Thanh dài, Lưới 2×2, Lưới 2×3, Dải 2×4, Phim 35mm, Ảnh đơn), 10 tông màu (Ấm áp, Rừng thông, Tuyết bạc, Đêm sao, Đỏ Nhung, Kẹo Bạc Hà, Vườn Hồng, Tím Mộng, Ca-rô Đỏ, Phim 35mm) cùng nền họa tiết (rèm nhung, kẹo sọc, hoa, ca-rô, lỗ phim 35mm, mây sao), dây treo (bóng đèn, chùm châu, cờ tam giác, chuỗi hạt), khung viền và góc trang trí (nhánh nhựa ruồi, kẹo gậy, hoa, trăng sao), 12 bộ lọc, chọn chụp **4, 6, 8 hoặc 10 kiểu mỗi lượt**, bấm vào ảnh trong khung hoặc kho ảnh để xem lớn (lăn chuột phóng to/thu nhỏ, kéo để xem từng phần, chuyển ảnh trước/sau — có thể vuốt trái/phải trên mobile kèm hiệu ứng trượt, đổi ảnh cho ô khung bằng ảnh khác trong Ảnh đã chụp ngay trong màn xem lớn), bấm vào bản xem trước để mở toàn màn hình, phóng to xem từng phần hoặc tải ảnh nhanh, chọn thời gian đếm ngược **3, 5 hoặc 10 giây** trước mỗi kiểu chụp, tải ảnh thay thế khi không có camera và xuất PNG / chia sẻ ngay trên máy — mở tại `http://localhost:4173/photobooth.html`.
 
 ## Điều khiển
 
@@ -104,6 +104,11 @@ Christmas/
 │   ├── photoShare.js       # Tải ảnh/album chia sẻ lên Worker & nạp ảnh từ link
 │   ├── shareDialog.js      # Hộp thoại link chia sẻ (sao chép / chia sẻ gốc / mã QR)
 │   ├── shareConfig.js      # URL Cloudflare Worker dùng để tải ảnh chia sẻ
+│   ├── invitation.js       # Chuẩn hóa & giới hạn thiệp mời (4 kiểu thiệp, nội dung)
+│   ├── inviteCard.js       # Vẽ nội dung thiệp mời lên card (4 kiểu)
+│   ├── inviteComposer.js   # Hộp thoại soạn thiệp (chọn kiểu, xem trước, tạo link)
+│   ├── inviteExperience.js # Màn người nhận: phong bì niêm phong → mở thiệp → cây thông
+│   ├── musicBox.js         # Nhạc hộp nhạc "Silent Night" khi mở thiệp (Web Audio)
 │   ├── datePicker.js       # Lịch chọn ngày tùy chỉnh cho thiệp
 │   ├── handTracker.js      # MediaPipe HandLandmarker & vẽ overlay PIP
 │   ├── gestureMath.js      # Thuật toán nhận diện cử chỉ, zoom & lật cổ tay
@@ -130,6 +135,7 @@ Christmas/
 │   └── styles/
 │       ├── main.css        # Hệ thống giao diện responsive 4 theme
 │       ├── liquidGlass.css # Lớp vật liệu Apple Liquid Glass cho toàn bộ UI
+│       ├── invitation.css  # Giao diện 4 kiểu thiệp, phong bì, màn mở thiệp & hộp soạn
 │       └── photobooth.css  # Giao diện riêng cho trang Photobooth
 ├── worker/
 │   ├── photo-share.js      # Cloudflare Worker lưu ảnh chia sẻ vào Workers KV (có CORS)
@@ -139,6 +145,7 @@ Christmas/
     ├── audioEngine.test.js
     ├── cameraDevices.test.js
     ├── gestureMath.test.js
+    ├── invitation.test.js
     ├── memoryStore.test.js
     ├── musicPlaylist.test.js
     ├── nebulaLayouts.test.js

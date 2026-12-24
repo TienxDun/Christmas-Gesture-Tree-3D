@@ -11,6 +11,8 @@ const SHARE_KEY_PREFIX = "share:";
 const MAX_SHARE_PHOTOS = 40;
 const MAX_ALBUM_BYTES = 64 * 1024;
 const CODE_BYTES = 6;
+const INVITATION_STYLES = ["velvet", "emerald", "rose", "aurora"];
+const INVITATION_LIMITS = { to: 24, title: 40, message: 180, from: 24 };
 
 function isAllowedOrigin(origin) {
   return origin === SITE_ORIGIN || LOCALHOST_RE.test(origin);
@@ -83,6 +85,19 @@ function normalizeAlbum(raw, workerOrigin) {
   return photos;
 }
 
+function normalizeInvitation(raw) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const invitation = {
+    style: INVITATION_STYLES.includes(raw.style) ? raw.style : "velvet",
+    to: clampText(raw.to, INVITATION_LIMITS.to),
+    title: clampText(raw.title, INVITATION_LIMITS.title),
+    message: clampText(raw.message, INVITATION_LIMITS.message),
+    from: clampText(raw.from, INVITATION_LIMITS.from),
+  };
+  if (!invitation.to && !invitation.title && !invitation.message && !invitation.from) return null;
+  return invitation;
+}
+
 async function servePhoto(request, env, id) {
   const headers = {
     "Access-Control-Allow-Origin": "*",
@@ -135,7 +150,10 @@ async function createShare(request, env, origin, headers) {
     return jsonResponse({ error: "invalid_album" }, 400, headers);
   }
   const code = newShareCode();
-  await env.PHOTOS.put(SHARE_KEY_PREFIX + code, JSON.stringify({ v: 2, p: photos }));
+  const record = { v: 2, p: photos };
+  const invitation = normalizeInvitation(raw.inv);
+  if (invitation) record.inv = invitation;
+  await env.PHOTOS.put(SHARE_KEY_PREFIX + code, JSON.stringify(record));
   return jsonResponse({ code }, 200, headers);
 }
 

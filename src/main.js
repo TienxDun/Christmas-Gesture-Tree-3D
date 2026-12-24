@@ -14,16 +14,18 @@ import {
   parseShareTokenFromHash,
   parseShareCodeFromHash,
   buildShortShareLink,
-} from "./shareCodec.js?v=share5";
+} from "./shareCodec.js?v=share6";
 import {
   uploadShareAlbum,
   createShareAlbum,
-  fetchShareAlbum,
+  fetchShareRecord,
   loadSharedImage,
   memoryFromSharePayload,
-} from "./photoShare.js?v=share5";
+} from "./photoShare.js?v=share6";
 import { ShareDialog } from "./shareDialog.js?v=share5";
 import { SHARE_UPLOAD_ENDPOINT } from "./shareConfig.js?v=share5";
+import { InviteComposer } from "./inviteComposer.js?v=inv1";
+import { InviteExperience } from "./inviteExperience.js?v=inv1";
 import { refreshIcons, setIcon } from "./icons.js?v=lucide1";
 import { initLiquidGlass } from "./liquidGlass.js?v=lg1";
 import { initOrientationGuard } from "./orientationGuard.js?v=orient2";
@@ -67,9 +69,12 @@ const tabDotCamera = document.getElementById("tab-dot-camera");
 const btnAlbum = document.getElementById("btn-album");
 const albumModalEl = document.getElementById("album-modal");
 const shareModalEl = document.getElementById("share-modal");
+const inviteModalEl = document.getElementById("invite-modal");
+const inviteStageEl = document.getElementById("invite-stage");
 const shareBannerEl = document.getElementById("share-banner");
 const shareBannerTextEl = document.getElementById("share-banner-text");
 const btnShareExit = document.getElementById("btn-share-exit");
+const btnShareReopen = document.getElementById("btn-share-reopen");
 const btnShareTree = document.getElementById("btn-share-tree");
 const btnMode = document.getElementById("btn-mode");
 const btnCarousel = document.getElementById("btn-carousel");
@@ -450,11 +455,13 @@ let hideDefaults = false;
 const legacySharePayload = decodeSharePayload(parseShareTokenFromHash(window.location.hash));
 const shareCodeFromHash = legacySharePayload ? null : parseShareCodeFromHash(window.location.hash);
 let shareMode = legacySharePayload || (shareCodeFromHash ? [] : null);
+let pendingInvitation = null;
 
 function enterShareMode(photoCount = 1) {
   document.body.classList.add("is-share-mode");
   document.body.classList.toggle("is-share-multi", photoCount > 1);
   if (shareBannerEl) shareBannerEl.hidden = false;
+  if (btnShareReopen) btnShareReopen.hidden = !pendingInvitation;
   if (shareBannerTextEl) {
     shareBannerTextEl.textContent =
       photoCount > 1 ? `Cây thông được chia sẻ · ${photoCount} ảnh` : "Cây thông được chia sẻ";
@@ -464,8 +471,10 @@ function enterShareMode(photoCount = 1) {
 
 function clearShareMode(message) {
   shareMode = null;
-  document.body.classList.remove("is-share-mode", "is-share-multi");
+  pendingInvitation = null;
+  document.body.classList.remove("is-share-mode", "is-share-multi", "is-invitation-mode");
   if (shareBannerEl) shareBannerEl.hidden = true;
+  if (btnShareReopen) btnShareReopen.hidden = true;
   if (window.location.hash) {
     window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}`);
   }
@@ -1119,28 +1128,27 @@ const albumModal = new AlbumModal({
   },
 });
 
-let sharingTree = false;
-
-function setShareButtonState({ busy, done = 0, total = 0 }) {
-  if (!btnShareTree) return;
-  const labelEl = btnShareTree.querySelector(".share-fab-text") || btnShareTree;
-  btnShareTree.disabled = busy;
-  btnShareTree.classList.toggle("is-busy", busy);
-  btnShareTree.setAttribute("aria-busy", String(busy));
-  labelEl.textContent = busy ? (total > 1 ? `Đang tạo link… ${done}/${total}` : "Đang tạo link…") : "Chia sẻ";
+function getSharablePhotos() {
+  return allMemories.filter((m) => m && m.isUser && typeof m.imageDataUrl === "string" && m.imageDataUrl);
 }
 
-async function handleShareTree() {
-  if (sharingTree || shareMode) return;
-  const photos = allMemories.filter((m) => m && m.isUser && typeof m.imageDataUrl === "string" && m.imageDataUrl);
-  if (photos.length === 0) {
-    showToast("Chưa có ảnh của bạn để chia sẻ — thêm ảnh vào album trước nhé.");
-    albumModal.open();
-    return;
-  }
-  sharingTree = true;
-  setShareButtonState({ busy: true, done: 0, total: photos.length });
-  try {
+const inviteExperience = new InviteExperience({
+  stageEl: inviteStageEl,
+  onEnterTree: () => {
+    if (btnShareReopen && !btnShareReopen.hidden) {
+      btnShareReopen.focus({ preventScroll: true });
+    }
+  },
+});
+
+const inviteComposer = new InviteComposer({
+  modalEl: inviteModalEl,
+  onNotify: (message) => showToast(message),
+  onSubmit: async (invitation, { onProgress } = {}) => {
+    const photos = getSharablePhotos();
+    if (photos.length === 0) {
+      throw new Error("Chưa có ảnh của bạn để chia sẻ — thêm ảnh vào album trước nhé.");
+    }
     const uploaded = await uploadShareAlbum(
       photos.map((m) => ({
         imageDataUrl: m.imageDataUrl,
@@ -1148,36 +1156,53 @@ async function handleShareTree() {
         date: m.date || "",
         wish: m.wish || "",
       })),
-      {
-        endpoint: SHARE_UPLOAD_ENDPOINT,
-        onProgress: (done, total) => setShareButtonState({ busy: true, done, total }),
-      }
+      { endpoint: SHARE_UPLOAD_ENDPOINT, onProgress }
     );
-    const code = await createShareAlbum(uploaded, { endpoint: SHARE_UPLOAD_ENDPOINT });
+    const code = await createShareAlbum(uploaded, { endpoint: SHARE_UPLOAD_ENDPOINT, invitation });
     const link = buildShortShareLink(`${window.location.origin}${window.location.pathname}`, code);
     shareDialog.open(link);
-  } catch (err) {
-    showToast(err?.message || "Không tạo được link chia sẻ, bạn thử lại nhé.");
-  } finally {
-    sharingTree = false;
-    setShareButtonState({ busy: false });
+  },
+});
+
+function openInviteComposer() {
+  if (shareMode || inviteComposer.isOpen()) return;
+  const photos = getSharablePhotos();
+  if (photos.length === 0) {
+    showToast("Chưa có ảnh của bạn để chia sẻ — thêm ảnh vào album trước nhé.");
+    albumModal.open();
+    return;
   }
+  inviteComposer.open();
 }
 
 if (btnShareTree) {
   if (SHARE_UPLOAD_ENDPOINT) {
     btnShareTree.hidden = false;
-    btnShareTree.addEventListener("click", handleShareTree);
+    btnShareTree.addEventListener("click", openInviteComposer);
   } else {
     btnShareTree.hidden = true;
   }
+}
+
+if (btnShareReopen) {
+  btnShareReopen.addEventListener("click", () => {
+    if (pendingInvitation) inviteExperience.open(pendingInvitation);
+  });
 }
 
 // Hydrate previously saved album from IndexedDB (static scene stays usable while it loads)
 const albumHydrationPromise = (async () => {
   if (shareMode) {
     try {
-      const items = legacySharePayload || (await fetchShareAlbum(shareCodeFromHash, { endpoint: SHARE_UPLOAD_ENDPOINT }));
+      let items;
+      let invitation = null;
+      if (legacySharePayload) {
+        items = legacySharePayload;
+      } else {
+        const record = await fetchShareRecord(shareCodeFromHash, { endpoint: SHARE_UPLOAD_ENDPOINT });
+        items = record.items;
+        invitation = record.invitation;
+      }
       const sharedMemories = await Promise.all(
         items.map(async (item, index) => {
           const img = await loadSharedImage(item.imageUrl);
@@ -1186,6 +1211,8 @@ const albumHydrationPromise = (async () => {
       );
       allMemories = sharedMemories;
       hideDefaults = false;
+      pendingInvitation = invitation;
+      if (pendingInvitation) document.body.classList.add("is-invitation-mode");
       enterShareMode(sharedMemories.length);
       applyMemoriesToScene();
       return;
@@ -1243,7 +1270,9 @@ window.addEventListener("keydown", (e) => {
   const isTyping = tag === "INPUT" || tag === "TEXTAREA";
 
   if (e.key === "Escape") {
-    if (shareDialog.isOpen()) {
+    if (inviteComposer.isOpen()) {
+      inviteComposer.close();
+    } else if (shareDialog.isOpen()) {
       shareDialog.close();
     } else if (albumModal.isOpen()) {
       albumModal.close();
@@ -1255,7 +1284,7 @@ window.addEventListener("keydown", (e) => {
     return;
   }
 
-  if (isTyping || albumModal.isOpen() || shareDialog.isOpen()) return;
+  if (isTyping || albumModal.isOpen() || shareDialog.isOpen() || inviteComposer.isOpen() || inviteExperience.isOpen()) return;
 
   if (e.key === "m" || e.key === "M") {
     toggleMenu();
@@ -1323,5 +1352,8 @@ window.addEventListener("keydown", (e) => {
   } else {
     const loader = document.getElementById("app-loader");
     if (loader) loader.classList.add("is-hidden");
+  }
+  if (pendingInvitation) {
+    inviteExperience.open(pendingInvitation);
   }
 })();

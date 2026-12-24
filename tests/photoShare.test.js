@@ -6,6 +6,7 @@ import {
   uploadShareAlbum,
   createShareAlbum,
   fetchShareAlbum,
+  fetchShareRecord,
   memoryFromSharePayload,
 } from "../src/photoShare.js";
 import { SHARE_UPLOAD_ENDPOINT } from "../src/shareConfig.js";
@@ -264,6 +265,62 @@ test("fetchShareAlbum reports invalid codes, missing albums, and failures", asyn
     () => fetchShareAlbum(SHARE_CODE, { endpoint: ENDPOINT, fetchImpl: async () => ({ ok: true, status: 200, json: async () => { throw new Error("bad json"); } }) }),
     /Link chia sẻ không hợp lệ/
   );
+});
+
+test("createShareAlbum attaches a normalized invitation when provided", async () => {
+  let captured = null;
+  const fetchImpl = async (url, init) => {
+    captured = { url, init };
+    return { ok: true, status: 200, json: async () => ({ code: SHARE_CODE }) };
+  };
+  const good = { imageUrl: STORED_URL, title: "Một", date: "", wish: "" };
+  const code = await createShareAlbum([good], {
+    endpoint: ENDPOINT,
+    fetchImpl,
+    invitation: {
+      style: "emerald",
+      to: "  Minh ",
+      title: "Giáng Sinh An Lành",
+      message: "Mời bạn ghé cây thông nhé",
+      from: "An",
+    },
+  });
+  assert.equal(code, SHARE_CODE);
+  assert.deepEqual(JSON.parse(captured.init.body), {
+    v: 2,
+    p: [{ i: STORED_URL, t: "Một", d: "", w: "" }],
+    inv: {
+      style: "emerald",
+      to: "Minh",
+      title: "Giáng Sinh An Lành",
+      message: "Mời bạn ghé cây thông nhé",
+      from: "An",
+    },
+  });
+
+  await createShareAlbum([good], { endpoint: ENDPOINT, fetchImpl, invitation: { to: "   " } });
+  assert.equal("inv" in JSON.parse(captured.init.body), false);
+});
+
+test("fetchShareRecord returns photos together with the invitation and fetchShareAlbum keeps its shape", async () => {
+  const album = {
+    v: 2,
+    p: [{ i: STORED_URL, t: "Thư", d: "24.12.2025", w: "Chúc vui" }],
+    inv: { style: "velvet", to: "Minh", title: "Mời", message: "Ghé chơi", from: "An" },
+  };
+  const fetchImpl = async () => ({ ok: true, status: 200, json: async () => album });
+  const record = await fetchShareRecord(SHARE_CODE, { endpoint: ENDPOINT, fetchImpl });
+  assert.equal(record.items.length, 1);
+  assert.deepEqual(record.invitation, {
+    style: "velvet",
+    to: "Minh",
+    title: "Mời",
+    message: "Ghé chơi",
+    from: "An",
+  });
+  const items = await fetchShareAlbum(SHARE_CODE, { endpoint: ENDPOINT, fetchImpl });
+  assert.deepEqual(items, record.items);
+  await assert.rejects(() => fetchShareRecord("short", { endpoint: ENDPOINT, fetchImpl }), /Link chia sẻ không hợp lệ/);
 });
 
 test("share upload endpoint is either empty or an https Worker URL", () => {

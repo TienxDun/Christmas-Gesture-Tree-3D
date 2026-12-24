@@ -2,6 +2,7 @@
 
 import { sanitizeMemory } from "./memoryStore.js?v=album1";
 import { SHARE_UPLOAD_ENDPOINT } from "./shareConfig.js?v=share5";
+import { normalizeInvitation } from "./invitation.js?v=inv1";
 
 const PHOTO_PATH_RE = /^\/i\/[a-f0-9]{32}$/;
 const LOCAL_HTTP_RE = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
@@ -97,8 +98,16 @@ function parseAlbum(raw) {
 }
 
 export function decodeShareAlbum(raw) {
+  const record = decodeShareRecord(raw);
+  return record ? record.items : null;
+}
+
+export function decodeShareRecord(raw) {
   try {
-    return parseAlbum(raw);
+    const items = parseAlbum(raw);
+    if (!items) return null;
+    const invitation = raw.v === 2 ? normalizeInvitation(raw.inv) : null;
+    return { items, invitation };
   } catch {
     return null;
   }

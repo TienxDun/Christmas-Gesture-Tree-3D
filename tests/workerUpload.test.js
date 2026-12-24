@@ -233,6 +233,45 @@ test("worker rejects bad share albums and records nothing", async () => {
   assert.equal(res.status, 405);
 });
 
+test("worker stores and clamps an optional invitation block", async () => {
+  const env = makeEnv();
+  const album = {
+    ...sampleAlbum(1),
+    inv: {
+      style: "rose",
+      to: "T".repeat(80),
+      title: "Tiêu đề rất dài ".repeat(10),
+      message: "Lời mời ".repeat(60),
+      from: "Người gửi ".repeat(10),
+    },
+  };
+  let res = await worker.fetch(postAlbum(album), env);
+  assert.equal(res.status, 200);
+  const { code } = await res.json();
+  const stored = JSON.parse(env.PHOTOS.entries.get(`share:${code}`).value);
+  assert.equal(stored.inv.style, "rose");
+  assert.equal(stored.inv.to.length, 24);
+  assert.equal(stored.inv.title.length, 40);
+  assert.equal(stored.inv.message.length, 180);
+  assert.equal(stored.inv.from.length, 24);
+
+  res = await worker.fetch(new Request(`${ENDPOINT}/s/${code}`), env);
+  const body = await res.json();
+  assert.deepEqual(body.inv, stored.inv);
+
+  res = await worker.fetch(postAlbum({ ...sampleAlbum(1), inv: { style: "plaid", to: "Minh", title: "Mời", message: "Ghé nhé", from: "An" } }), env);
+  assert.equal(res.status, 200);
+  const second = await res.json();
+  const secondStored = JSON.parse(env.PHOTOS.entries.get(`share:${second.code}`).value);
+  assert.equal(secondStored.inv.style, "velvet");
+
+  res = await worker.fetch(postAlbum({ ...sampleAlbum(1), inv: { to: "   ", title: "", message: "", from: "" } }), env);
+  assert.equal(res.status, 200);
+  const third = await res.json();
+  const thirdStored = JSON.parse(env.PHOTOS.entries.get(`share:${third.code}`).value);
+  assert.equal("inv" in thirdStored, false);
+});
+
 test("worker clamps long album text before storing", async () => {
   const env = makeEnv();
   const album = {

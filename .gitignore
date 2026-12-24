@@ -11,6 +11,7 @@ desktop.ini
 # Logs & dependencies
 *.log
 node_modules/
+.wrangler/
 
 # Local marketing drafts & media
 marketing/

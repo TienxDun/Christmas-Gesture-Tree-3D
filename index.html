@@ -29,6 +29,7 @@
   </style>
   <link rel="stylesheet" href="./src/styles/main.css?v=share12" />
   <link rel="stylesheet" href="./src/styles/liquidGlass.css?v=share5" />
+  <link rel="stylesheet" href="./src/styles/invitation.css?v=inv1" />
   <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js" defer></script>
 
   <script type="importmap">
@@ -520,7 +521,12 @@
   </button>
 
   <div class="share-banner" id="share-banner" hidden>
-    <button type="button" class="share-banner-btn" id="btn-share-exit">Tạo cây của bạn</button>
+    <div class="share-banner-actions">
+      <button type="button" class="share-banner-btn" id="btn-share-exit">Tạo cây của bạn</button>
+      <button type="button" class="share-banner-btn share-banner-btn-ghost" id="btn-share-reopen" hidden>
+        <i data-lucide="mail-open" class="ui-icon" aria-hidden="true"></i><span>Xem lại thiệp</span>
+      </button>
+    </div>
     <div class="share-banner-pill">
       <i data-lucide="gift" class="ui-icon" aria-hidden="true"></i>
       <span class="share-banner-text" id="share-banner-text">Cây thông được chia sẻ</span>
@@ -558,6 +564,100 @@
       <div class="share-footer">
         <span class="share-status" id="share-status" role="status"></span>
       </div>
+    </div>
+  </div>
+
+  <div class="inv-comp-backdrop" id="invite-modal" role="dialog" aria-modal="true" aria-labelledby="invite-modal-title" hidden>
+    <div class="inv-comp">
+      <header class="inv-comp-head">
+        <div>
+          <h2 id="invite-modal-title">Thiệp mời Giáng sinh</h2>
+          <p class="inv-comp-sub">Viết lời mời, chọn kiểu thiệp — người nhận mở link sẽ thấy phong bì mở ra trước cây thông.</p>
+        </div>
+        <button type="button" class="drawer-close" id="btn-invite-close" aria-label="Đóng thiệp mời"><i data-lucide="x" class="ui-icon" aria-hidden="true"></i></button>
+      </header>
+      <div class="inv-comp-body">
+        <div class="inv-comp-preview">
+          <div class="inv-preview-fit">
+            <div class="inv-preview-scene" id="invite-preview">
+              <div id="invite-preview-card"></div>
+              <div class="inv-envelope s-velvet" id="invite-preview-envelope" aria-hidden="true">
+                <span class="fold-l"></span>
+                <span class="fold-r"></span>
+                <span class="flap"></span>
+                <span class="seal">
+                  <svg class="i-velvet" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 L14.4 9.1 L20.5 9.8 L15.9 13.9 L17.2 19.9 L12 16.8 L6.8 19.9 L8.1 13.9 L3.5 9.8 L9.6 9.1 Z"/></svg>
+                  <svg class="i-emerald" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4 L7 12 H10 L6 18 H18 L14 12 H17 Z"/><path d="M12 18 V21"/></svg>
+                  <svg class="i-rose" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 V21 M4 7.5 L20 16.5 M20 7.5 L4 16.5"/><path d="M9.8 4.6 L12 6.8 L14.2 4.6 M9.8 19.4 L12 17.2 L14.2 19.4"/><circle cx="12" cy="12" r="1.7"/></svg>
+                  <svg class="i-aurora" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 V21 M4 7.5 L20 16.5 M20 7.5 L4 16.5"/><path d="M9.8 4.6 L12 6.8 L14.2 4.6 M9.8 19.4 L12 17.2 L14.2 19.4"/><circle cx="12" cy="12" r="1.7"/></svg>
+                </span>
+              </div>
+            </div>
+          </div>
+          <p class="inv-preview-caption">Xem trước thiệp</p>
+        </div>
+        <form class="inv-comp-form" id="invite-form" novalidate>
+          <div class="inv-style-block">
+            <span class="inv-field-label" id="invite-style-label">Kiểu thiệp</span>
+            <div class="inv-style-row" id="invite-styles" role="radiogroup" aria-labelledby="invite-style-label"></div>
+          </div>
+          <label class="inv-field">
+            <span>Gửi tới <em>(tên người nhận)</em></span>
+            <input class="inv-input" type="text" id="invite-to" maxlength="24" autocomplete="off" placeholder="Ví dụ: Minh" />
+          </label>
+          <label class="inv-field">
+            <span>Tiêu đề</span>
+            <input class="inv-input" type="text" id="invite-title" maxlength="40" autocomplete="off" value="Giáng Sinh An Lành" placeholder="Giáng Sinh An Lành" />
+          </label>
+          <label class="inv-field">
+            <div class="inv-field-head">
+              <span>Lời mời</span>
+              <span class="inv-counter" id="invite-msg-counter">0/180</span>
+            </div>
+            <textarea class="inv-textarea" id="invite-message" rows="3" maxlength="180" placeholder="Lời mời gửi đến người nhận…"></textarea>
+          </label>
+          <label class="inv-field">
+            <span>Ký tên</span>
+            <input class="inv-input" type="text" id="invite-from" maxlength="24" autocomplete="off" placeholder="Tên của bạn" />
+          </label>
+          <div class="inv-comp-foot">
+            <span class="inv-comp-status" id="invite-status" role="status"></span>
+            <button type="button" class="btn" id="btn-invite-cancel">Huỷ</button>
+            <button type="submit" class="btn btn-primary" id="btn-invite-submit">
+              <i data-lucide="share-2" class="ui-icon" aria-hidden="true"></i>
+              <span id="btn-invite-submit-label">Tạo link &amp; gửi thiệp</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="invite-stage" id="invite-stage" data-style="velvet" hidden aria-hidden="true">
+    <div class="invite-backdrop" aria-hidden="true"></div>
+    <button type="button" class="invite-mute" id="invite-mute" aria-pressed="false" aria-label="Tắt nhạc hộp" title="Tắt nhạc hộp">
+      <i data-lucide="volume-2" class="ui-icon" aria-hidden="true"></i>
+    </button>
+    <div class="invite-scene" id="invite-scene" data-style="velvet" data-phase="sealed">
+      <div class="invite-card-slot" id="invite-card-slot"></div>
+      <button type="button" class="inv-envelope s-velvet" id="invite-envelope" aria-label="Chạm để mở thiệp mời">
+        <span class="fold-l" aria-hidden="true"></span>
+        <span class="fold-r" aria-hidden="true"></span>
+        <span class="flap" aria-hidden="true"></span>
+        <span class="seal" aria-hidden="true">
+          <svg class="i-velvet" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 L14.4 9.1 L20.5 9.8 L15.9 13.9 L17.2 19.9 L12 16.8 L6.8 19.9 L8.1 13.9 L3.5 9.8 L9.6 9.1 Z"/></svg>
+          <svg class="i-emerald" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4 L7 12 H10 L6 18 H18 L14 12 H17 Z"/><path d="M12 18 V21"/></svg>
+          <svg class="i-rose" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 V21 M4 7.5 L20 16.5 M20 7.5 L4 16.5"/><path d="M9.8 4.6 L12 6.8 L14.2 4.6 M9.8 19.4 L12 17.2 L14.2 19.4"/><circle cx="12" cy="12" r="1.7"/></svg>
+          <svg class="i-aurora" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 V21 M4 7.5 L20 16.5 M20 7.5 L4 16.5"/><path d="M9.8 4.6 L12 6.8 L14.2 4.6 M9.8 19.4 L12 17.2 L14.2 19.4"/><circle cx="12" cy="12" r="1.7"/></svg>
+        </span>
+      </button>
+      <p class="invite-tap-hint" id="invite-tap-hint">Chạm vào phong bì để mở thiệp</p>
+    </div>
+    <div class="invite-after" id="invite-after" hidden>
+      <button type="button" class="invite-open-tree" id="btn-invite-open-tree">
+        <span>Mở cây thông ký ức</span>
+        <i data-lucide="arrow-right" class="ui-icon" aria-hidden="true"></i>
+      </button>
     </div>
   </div>
 
@@ -602,7 +702,7 @@
 
   <div class="toast-region" id="toast-region" aria-live="polite"></div>
 
-  <script type="module" src="./src/main.js?v=share8"></script>
+  <script type="module" src="./src/main.js?v=invite1"></script>
   <script data-goatcounter="https://christmas-tree-3d.goatcounter.com/count"
           async src="//gc.zgo.at/count.js"></script>
 </body>

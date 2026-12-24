@@ -1,7 +1,8 @@
 // Browser I/O for photo sharing: upload through the Worker and load shared photos back.
 
-import { isShareImageUrl, decodeShareAlbum, SHARE_CODE_RE, MAX_SHARE_PHOTOS } from "./shareCodec.js?v=share5";
+import { isShareImageUrl, decodeShareRecord, SHARE_CODE_RE, MAX_SHARE_PHOTOS } from "./shareCodec.js?v=share6";
 import { SHARE_UPLOAD_ENDPOINT } from "./shareConfig.js?v=share5";
+import { normalizeInvitation } from "./invitation.js?v=inv1";
 
 export function dataUrlToBlob(dataUrl) {
   const match = typeof dataUrl === "string" ? dataUrl.match(/^data:([^;,]+)?(;base64)?,(.*)$/) : null;
@@ -65,7 +66,7 @@ export async function uploadShareAlbum(items, { endpoint = SHARE_UPLOAD_ENDPOINT
   return uploaded;
 }
 
-export async function createShareAlbum(items, { endpoint = SHARE_UPLOAD_ENDPOINT, fetchImpl = fetch } = {}) {
+export async function createShareAlbum(items, { endpoint = SHARE_UPLOAD_ENDPOINT, fetchImpl = fetch, invitation = null } = {}) {
   assertEndpoint(endpoint);
   if (!Array.isArray(items) || items.length === 0) {
     throw new Error("Chưa có ảnh nào để chia sẻ.");
@@ -84,13 +85,16 @@ export async function createShareAlbum(items, { endpoint = SHARE_UPLOAD_ENDPOINT
       w: typeof item.wish === "string" ? item.wish : "",
     };
   });
+  const body = { v: 2, p: photos };
+  const inv = invitation ? normalizeInvitation(invitation) : null;
+  if (inv) body.inv = inv;
   const base = endpoint.replace(/\/+$/, "");
   let res;
   try {
     res = await fetchImpl(`${base}/s`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ v: 2, p: photos }),
+      body: JSON.stringify(body),
     });
   } catch {
     throw new Error("Không kết nối được máy chủ chia sẻ, bạn kiểm tra mạng rồi thử lại nhé.");
@@ -107,7 +111,7 @@ export async function createShareAlbum(items, { endpoint = SHARE_UPLOAD_ENDPOINT
   return data.code;
 }
 
-export async function fetchShareAlbum(code, { endpoint = SHARE_UPLOAD_ENDPOINT, fetchImpl = fetch } = {}) {
+async function fetchAlbumRecord(code, { endpoint = SHARE_UPLOAD_ENDPOINT, fetchImpl = fetch } = {}) {
   assertEndpoint(endpoint);
   if (typeof code !== "string" || !SHARE_CODE_RE.test(code)) {
     throw new Error("Link chia sẻ không hợp lệ.");
@@ -131,11 +135,20 @@ export async function fetchShareAlbum(code, { endpoint = SHARE_UPLOAD_ENDPOINT, 
   if (!res.ok) {
     throw new Error("Không tải được nội dung chia sẻ, bạn thử lại nhé.");
   }
-  const items = decodeShareAlbum(data);
-  if (!items) {
+  const record = decodeShareRecord(data);
+  if (!record) {
     throw new Error("Link chia sẻ không hợp lệ.");
   }
-  return items;
+  return record;
+}
+
+export async function fetchShareRecord(code, options = {}) {
+  return fetchAlbumRecord(code, options);
+}
+
+export async function fetchShareAlbum(code, options = {}) {
+  const record = await fetchAlbumRecord(code, options);
+  return record.items;
 }
 
 export function loadSharedImage(url, timeoutMs = 15000) {

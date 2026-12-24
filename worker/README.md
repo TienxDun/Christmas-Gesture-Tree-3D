@@ -12,8 +12,12 @@ nhờ vậy link chia sẻ chỉ còn dạng `#s=<mã>` thay vì nhúng toàn b�
 | :--- | :--- | :--- |
 | `POST` | `/` | Upload 1 ảnh (multipart, field `file`) → `{ url: "<origin>/i/<32 hex>" }` |
 | `GET`/`HEAD` | `/i/<32 hex>` | Trả ảnh đã lưu (cache 1 năm, `Access-Control-Allow-Origin: *`) |
-| `POST` | `/s` | Body JSON `{ v: 2, p: [{ i, t, d, w }] }` (1–40 ảnh, ≤ 64 KB) → `{ code }` 12 ký tự hex |
+| `POST` | `/s` | Body JSON `{ v: 2, p: [{ i, t, d, w }], inv? }` (1–40 ảnh, ≤ 64 KB) → `{ code }` 12 ký tự hex |
 | `GET`/`HEAD` | `/s/<12 hex>` | Trả album JSON đã lưu theo mã (`404 not_found` nếu mã không tồn tại) |
+
+`inv` là khối thiệp mời tùy chọn `{ style, to, title, message, from }` — `style` thuộc
+`velvet | emerald | rose | aurora` (giá trị khác quy về `velvet`), chữ được cắt còn tối đa
+24 / 40 / 180 / 24 ký tự. Nếu mọi trường chữ đều rỗng thì `inv` không được lưu; album cũ không có `inv` vẫn trả về nguyên vẹn.
 
 ## Triển khai (1 lần, dùng dashboard — không cần cài gì)
 
@@ -42,7 +46,7 @@ Muốn thử trước trên máy: `cd worker && npx wrangler dev` rồi tạm đ
 - Chỉ nhận `POST` multipart 1 file ảnh (`image/*`, ≤ 8 MB), field tên `file`; kiểm tra thêm magic bytes
   (JPEG/PNG/GIF/WebP) chứ không tin mỗi `Content-Type`.
 - `POST /s` chỉ nhận album 1–40 ảnh, mỗi URL ảnh phải trỏ đúng `/i/<32 hex>` của chính Worker này; chữ được cắt ngắn
-  (tên ≤ 80, ngày ≤ 32, lời chúc ≤ 240 ký tự) và body tối đa 64 KB.
+  (tên ≤ 80, ngày ≤ 32, lời chúc ≤ 240 ký tự) và body tối đa 64 KB; khối thiệp `inv` cũng bị cắt ngắn như trên.
 - Chỉ nhận upload từ origin `https://tienxdun.github.io` và localhost (dev).
 - Ảnh trả về qua `GET /i/<id>` công khai (`Access-Control-Allow-Origin: *`), id ngẫu nhiên 128-bit
   (`crypto.randomUUID`) nên link khó đoán.
