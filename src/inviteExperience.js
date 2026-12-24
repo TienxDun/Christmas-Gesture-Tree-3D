@@ -1,7 +1,7 @@
 // Receiver experience: sealed envelope → tap → wax breaks, flap opens, card slides out, music plays.
 
 import { createInviteCard } from "./inviteCard.js?v=inv5";
-import { createMusicBox } from "./musicBox.js?v=mb1";
+import { createMusicBox } from "./musicBox.js?v=mb4";
 import { createIconEl, refreshIcons, setIcon } from "./icons.js?v=lucide1";
 import { fadeThrough } from "./pageTransition.js?v=pt3";
 
@@ -130,6 +130,7 @@ export class InviteExperience {
       ? "Chạm vào phong bì để xem trước thiệp"
       : "Chạm vào phong bì để mở thiệp";
     this._syncMuteButton();
+    this.music.prepare();
     this.stageEl.hidden = false;
     this.stageEl.setAttribute("aria-hidden", "false");
     this._updateSceneScale();
@@ -154,7 +155,10 @@ export class InviteExperience {
     if (this.phase !== "sealed") return;
     this.phase = "opening";
     this.sceneEl.dataset.phase = "opening";
-    this.music.play();
+    this.music.playOpen(() => {
+      if (this.closing || !this.isOpen()) return;
+      this.music.play();
+    });
     this._syncMuteButton();
     const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
     this.openTimer = setTimeout(() => {

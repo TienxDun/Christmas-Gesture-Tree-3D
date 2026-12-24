@@ -24,8 +24,8 @@ import {
 } from "./photoShare.js?v=share8";
 import { ShareDialog } from "./shareDialog.js?v=share6";
 import { SHARE_UPLOAD_ENDPOINT } from "./shareConfig.js?v=share5";
-import { InviteComposer } from "./inviteComposer.js?v=inv7";
-import { InviteExperience } from "./inviteExperience.js?v=inv11";
+import { InviteComposer } from "./inviteComposer.js?v=inv11";
+import { InviteExperience } from "./inviteExperience.js?v=inv14";
 import { refreshIcons, setIcon } from "./icons.js?v=lucide1";
 import { initLiquidGlass } from "./liquidGlass.js?v=lg1";
 import { initOrientationGuard } from "./orientationGuard.js?v=orient2";

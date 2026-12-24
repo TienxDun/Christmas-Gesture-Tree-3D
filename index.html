@@ -32,7 +32,7 @@
   </style>
   <link rel="stylesheet" href="./src/styles/main.css?v=share17" />
   <link rel="stylesheet" href="./src/styles/liquidGlass.css?v=share5" />
-  <link rel="stylesheet" href="./src/styles/invitation.css?v=inv22" />
+  <link rel="stylesheet" href="./src/styles/invitation.css?v=inv29" />
   <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js" defer></script>
 
   <script type="importmap">
@@ -577,7 +577,10 @@
       </header>
       <div class="inv-comp-body">
         <div class="inv-comp-preview">
-          <div class="inv-preview-fit">
+          <div class="inv-preview-fit" id="invite-preview-fit">
+            <button type="button" class="inv-preview-open" id="btn-invite-preview" aria-label="Xem thử thiệp" title="Xem thử thiệp">
+              <span class="inv-preview-badge" aria-hidden="true"><i data-lucide="eye" class="ui-icon"></i></span>
+            </button>
             <div class="inv-preview-scene" id="invite-preview">
               <div id="invite-preview-card"></div>
               <div class="inv-envelope s-velvet" id="invite-preview-envelope" aria-hidden="true">
@@ -593,10 +596,6 @@
               </div>
             </div>
           </div>
-          <button type="button" class="inv-preview-btn" id="btn-invite-preview">
-            <i data-lucide="eye" class="ui-icon" aria-hidden="true"></i>
-            <span>Xem thử</span>
-          </button>
         </div>
         <form class="inv-comp-form" id="invite-form" novalidate>
           <div class="inv-style-block">
@@ -705,7 +704,7 @@
 
   <div class="toast-region" id="toast-region" aria-live="polite"></div>
 
-  <script type="module" src="./src/main.js?v=invite17"></script>
+  <script type="module" src="./src/main.js?v=invite24"></script>
   <script data-goatcounter="https://christmas-tree-3d.goatcounter.com/count"
           async src="//gc.zgo.at/count.js"></script>
 </body>

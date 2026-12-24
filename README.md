@@ -26,7 +26,7 @@
 - **Vòng quay ngựa gỗ tuần lộc 3D** phong cách Baroque lơ lửng phía trên đỉnh cây (có thể bật/tắt).
 - **5 quỹ đạo tinh vân 3D**: Chọn trực tiếp 4 quỹ đạo trong Menu (**Thiên hà**, **Sao Thổ**, **Xoắn kép**, **Quả cầu** với ảnh xếp gọn trên dải xích đạo ±14°); quỹ đạo **Trái tim** kích hoạt riêng bằng cử chỉ chữ V.
 - **Trình quản lý `Ảnh & Lời chúc`**: Kéo-thả hoặc chọn nhiều ảnh cùng lúc, tự nén ảnh nhẹ (`≤ 960px`), tự lưu cục bộ bằng **IndexedDB**, chỉnh **tên – ngày (kèm lịch) – lời chúc mặt sau** (6 câu gợi ý nhanh 1 chạm), xem trước trực tiếp 2 mặt thiệp, sắp xếp/đổi ảnh/xóa có **Hoàn tác**, công tắc **`Chỉ hiện ảnh của tôi`** và nút **`Sửa`** ngay khi xem ảnh 3D.
-- **Chia sẻ cây thông qua link ngắn + thiệp mời + mã QR**: Bấm nút **`Chia sẻ cây`** ở góc dưới trái màn hình chính — hộp thoại **soạn thiệp mời** hiện ra để bạn viết **Gửi + Tiêu đề + Lời mời + Ký tên** và chọn 1 trong 4 kiểu thiệp (Đỏ Nhung & Sáp Vàng, Xanh Ngọc & Vàng Champagne, Hồng Pha Lê, Cực Quang Băng), xem trước trực tiếp rồi tạo link. Toàn bộ ảnh bạn đã thêm (kèm tên – ngày – lời chúc) cùng nội dung thiệp được tải lên một Cloudflare Worker nhỏ trong [`worker/`](./worker/README.md) và lưu trong Workers KV; album nằm dưới một mã 12 ký tự nên link chỉ còn dạng `#s=<mã>` (~69 ký tự) kèm **thiệp quà có dây treo** in sẵn mã QR tạo ngay trên máy và tải về thành PNG 640×960 để gửi tặng. Người nhận mở link sẽ thấy **phong bì niêm phong** — chạm để mở (sáp vỡ, nắp mở, thiệp trượt ra, chữ hiện dần, nhạc hộp nhạc nhẹ có nút tắt tiếng) rồi bấm **`Mở cây thông ký ức →`** để vào cây thông 3D ở chế độ chỉ xem (không thêm/sửa/xóa được, vẫn bấm ảnh để lật xem lời chúc và chuyển ảnh trước/sau) kèm nút **`Xem lại thiệp`** và **`Tạo cây của bạn`**. Link kiểu cũ `#share=…` (nhúng toàn bộ dữ liệu trong link, không có thiệp) vẫn mở được bình thường. Tính năng tự ẩn cho tới khi điền URL Worker vào `src/shareConfig.js`.
+- **Chia sẻ cây thông qua link ngắn + thiệp mời + mã QR**: Bấm nút **`Chia sẻ cây`** ở góc dưới trái màn hình chính — hộp thoại **soạn thiệp mời** hiện ra để bạn viết **Gửi + Tiêu đề + Lời mời + Ký tên** và chọn 1 trong 4 kiểu thiệp (Đỏ Nhung & Sáp Vàng, Xanh Ngọc & Vàng Champagne, Hồng Pha Lê, Cực Quang Băng), xem trước trực tiếp rồi tạo link. Toàn bộ ảnh bạn đã thêm (kèm tên – ngày – lời chúc) cùng nội dung thiệp được tải lên một Cloudflare Worker nhỏ trong [`worker/`](./worker/README.md) và lưu trong Workers KV; album nằm dưới một mã 12 ký tự nên link chỉ còn dạng `#s=<mã>` (~69 ký tự) kèm **thiệp quà có dây treo** in sẵn mã QR tạo ngay trên máy và tải về thành PNG 640×960 để gửi tặng. Người nhận mở link sẽ thấy **phong bì niêm phong** — chạm để mở (tiếng mở thiệp điện tử — whoosh ánh sáng + đàn hộp celesta, nắp mở, thiệp trượt ra, chữ hiện dần, nhạc thiệp *Adeste Fideles Waltz* bắt đầu ngay sau khi tiếng mở kết thúc, có nút tắt tiếng) rồi bấm **`Mở cây thông ký ức →`** để vào cây thông 3D ở chế độ chỉ xem (không thêm/sửa/xóa được, vẫn bấm ảnh để lật xem lời chúc và chuyển ảnh trước/sau) kèm nút **`Xem lại thiệp`** và **`Tạo cây của bạn`**. Link kiểu cũ `#share=…` (nhúng toàn bộ dữ liệu trong link, không có thiệp) vẫn mở được bình thường. Tính năng tự ẩn cho tới khi điền URL Worker vào `src/shareConfig.js`.
 - **Playlist Giáng sinh & Âm thanh**: 6 bản nhạc hộp nhạc (Web Audio API synth), hỗ trợ thêm file nhạc từ máy (`MP3`, `WAV`, `M4A`, `OGG`…), phát nhạc trực tiếp từ **link YouTube** (YouTube IFrame API, tự lưu danh sách), chỉnh âm lượng và công tắc bật/tắt **Tiếng cử chỉ** (lưu qua `localStorage`).
 - **Bảng điều khiển 3 tab gọn gàng** (`Cây thông` · `Nhạc` · `Cử chỉ`): Khi mở Menu trên desktop, cây thông tự trượt mượt sang giữa khoảng trống bên trái; có chế độ **Cao / Mượt** (tự tối ưu FPS khi cần) và hỗ trợ mở song song Camera + Menu.
 - **Tập trung không che khuất**: Thẻ ảnh đang phóng to render trên lớp `focusScene` riêng (xóa depth buffer), đảm bảo không bao giờ bị quả châu hay vật thể 3D khác che mất mặt trước lẫn mặt sau.
@@ -109,7 +109,7 @@ Christmas/
 │   ├── inviteCard.js       # Vẽ nội dung thiệp mời lên card (4 kiểu)
 │   ├── inviteComposer.js   # Hộp thoại soạn thiệp (chọn kiểu, xem trước, tạo link)
 │   ├── inviteExperience.js # Màn người nhận: phong bì niêm phong → mở thiệp → cây thông
-│   ├── musicBox.js         # Nhạc hộp nhạc "Silent Night" khi mở thiệp (Web Audio)
+│   ├── musicBox.js         # Âm thanh mở thiệp: whoosh ánh sáng + celesta rồi mới tới nhạc Adeste Fideles Waltz (Web Audio)
 │   ├── datePicker.js       # Lịch chọn ngày tùy chỉnh cho thiệp
 │   ├── handTracker.js      # MediaPipe HandLandmarker & vẽ overlay PIP
 │   ├── gestureMath.js      # Thuật toán nhận diện cử chỉ, zoom & lật cổ tay
@@ -124,6 +124,8 @@ Christmas/
 │   ├── liquidGlass.js      # Ánh sáng phản chiếu Liquid Glass theo con trỏ chuột
 │   ├── assets/
 │   │   ├── favicon.svg     # Favicon Liquid Glass Tree
+│   │   ├── invite-music.mp3 # Nhạc mở thiệp: "Adeste Fideles Waltz" (Kevin MacLeod, CC BY 4.0)
+│   │   ├── invite-open.mp3 # Tiếng mở thiệp điện tử: whoosh ánh sáng + celesta (CC0 Freesound, xem Ghi công)
 │   │   └── shutter.wav     # Tiếng màn trập cho Photobooth
 │   ├── vendor/
 │   │   └── qrcode-generator.js # Thư viện tạo mã QR (MIT)
@@ -161,3 +163,9 @@ Christmas/
     ├── workerUpload.test.js
     └── youtubeUtils.test.js
 ```
+
+## Âm thanh & ghi công
+
+- **Nhạc mở thiệp** (`src/assets/invite-music.mp3`): *"Adeste Fideles Waltz"* — Kevin MacLeod ([incompetech.com](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN2100021)), giấy phép [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Đã cắt đoạn im lặng đầu/cuối và nén lại ở 128 kbps.
+- **Tiếng mở thiệp** (`src/assets/invite-open.mp3`): *Whoosh ánh sáng + celesta* — ghép từ hai mẫu CC0 1.0 trên Freesound: *Soft Magic Spell Cast Whoosh (Fantasy RPG)* của Assetsmith ([#876167](https://freesound.org/s/876167/)) và *glissando_celesta* của HappyPizzaBread ([#823181](https://freesound.org/s/823181/)); đã cân âm lượng, lọc bớt dải cao cho ấm và cắt gọn còn 1,95 giây. Nhạc thiệp chỉ bắt đầu sau khi tiếng mở kết thúc.
+- **Tiếng màn trập Photobooth** (`src/assets/shutter.wav`): *camera shutter.wav* của mywhats ([Freesound #175517](https://freesound.org/s/175517/)), CC0 1.0.
